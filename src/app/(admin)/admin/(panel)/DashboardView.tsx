@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { adminOrders, lagosDay, lowStock, salesReport } from "@/lib/admin";
 import { naira } from "@/lib/pricing";
+import { salesPoints } from "@/lib/sales";
 import { AdminHead } from "@/components/admin/AdminHead";
 import { SalesChart } from "@/components/admin/SalesChart";
 import { StockLevel } from "@/components/admin/StockLevel";
@@ -180,7 +181,10 @@ export function DashboardView() {
                     </div>
                   ))}
                 </dl>
-                <SalesChart days={days} />
+                <SalesChart
+                  title={`Sales for each of the last ${DAYS} days`}
+                  points={salesPoints(days, from, to).points}
+                />
                 <p className="text-xs text-cocoa/70">
                   Paid or completed orders, by the day they were placed.
                 </p>

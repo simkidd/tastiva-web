@@ -1,112 +1,73 @@
 "use client";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, API_URL } from "@/lib/api";
-import type { Banner, Settings, Storefront } from "@/lib/storefront";
+import {
+  standardDetails,
+  type Banner,
+  type Settings,
+  type Storefront,
+} from "@/lib/storefront";
 import { AdminHead, ListState } from "@/components/admin/AdminHead";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import {
+  DataTable,
+  RowAction,
+  type Column,
+} from "@/components/admin/DataTable";
+import { Pill } from "@/components/admin/Pill";
 import { card, input } from "@/components/ui";
+import { BannerPanel } from "./BannerPanel";
 
-const details: [keyof Settings, string, number][] = [
-  ["announcement", "Announcement bar", 160],
-  ["phone", "Phone", 30],
-  ["email", "Email", 120],
-  ["address", "Address", 200],
-  ["hours", "Opening hours", 120],
+const details: { name: keyof Settings; label: string; max: number }[] = [
+  { name: "announcement", label: "Announcement bar", max: 160 },
+  { name: "phone", label: "Phone", max: 30 },
+  { name: "email", label: "Email", max: 120 },
+  { name: "address", label: "Address", max: 200 },
+  { name: "hours", label: "Opening hours", max: 120 },
+];
+
+const shown = (b: Banner) => (
+  <Pill on={b.active}>{b.active ? "Shown" : "Hidden"}</Pill>
+);
+const columns: Column<Banner>[] = [
+  { key: "title", header: "Banner", cell: (b) => b.title },
+  {
+    key: "text",
+    header: "Text",
+    cell: (b) => b.text || <span className="text-cocoa/60">–</span>,
+    className: "max-lg:hidden",
+  },
+  {
+    key: "link",
+    header: "Opens",
+    cell: (b) => <span className="break-all">{b.link}</span>,
+  },
+  { key: "position", header: "Order", cell: (b) => b.position },
+  { key: "active", header: "Status", cell: shown },
 ];
 
 export function StorefrontAdmin() {
   const client = useQueryClient();
+  const [open, setOpen] = useState<Banner | "new" | null>(null);
   const [deleting, setDeleting] = useState<Banner | null>(null);
   const q = useQuery({
     queryKey: ["storefront-admin"],
     queryFn: async () => (await api<Storefront>("/storefront/admin")).data,
     enabled: !!API_URL,
   });
-  const run = async (task: () => Promise<unknown>) => {
-    try {
-      await task();
-      toast.success("Saved");
-      await client.invalidateQueries({ queryKey: ["storefront-admin"] });
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-  const field = (
-    name: string,
-    label: string,
-    value: string | number,
-    props: React.InputHTMLAttributes<HTMLInputElement> = {},
-  ) => (
-    <label key={name} className="block space-y-1 text-sm font-bold">
-      <span>{label}</span>
-      <input name={name} defaultValue={value} className={input} {...props} />
-    </label>
-  );
-  const banner = (b?: Banner) => (
-    <form
-      key={b ? JSON.stringify(b) : "new"}
-      className={`${card} grid gap-4 md:grid-cols-2`}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const f = new FormData(form);
-        const body = {
-          title: String(f.get("title")),
-          text: String(f.get("text")),
-          link: String(f.get("link")),
-          position: Number(f.get("position")),
-          active: f.has("active"),
-        };
-        void run(async () => {
-          await api(
-            b ? `/storefront/banners/${b.id}` : "/storefront/banners",
-            body,
-            b ? "PATCH" : "POST",
-          );
-          if (!b) form.reset();
-        });
-      }}
-    >
-      <h3 className="text-xl md:col-span-2">{b ? b.title : "New banner"}</h3>
-      {field("title", "Title", b?.title ?? "", {
-        required: true,
-        minLength: 2,
-        maxLength: 80,
-      })}
-      {field("text", "Text", b?.text ?? "", { maxLength: 200 })}
-      {field("link", "Page to open", b?.link ?? "/shop", { required: true })}
-      {field("position", "Order", b?.position ?? 0, {
-        type: "number",
-        min: 0,
-        required: true,
-      })}
-      <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
-        <input
-          type="checkbox"
-          name="active"
-          defaultChecked={b?.active ?? true}
-          className="size-5 accent-pink"
-        />{" "}
-        Show on homepage
-      </label>
-      <div className="flex justify-end gap-2">
-        {b && (
-          <button
-            type="button"
-            className="btn text-pink hover:bg-blush"
-            onClick={() => setDeleting(b)}
-          >
-            Delete
-          </button>
-        )}
-        <button className="btn bg-cocoa text-white hover:bg-cocoa/90">
-          {b ? "Save banner" : "Add banner"}
-        </button>
-      </div>
-    </form>
-  );
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: ["storefront-admin"] });
+  const save = useMutation({
+    mutationFn: (body: object) => api("/storefront/settings", body, "PUT"),
+    onSuccess: () => {
+      toast.success("Business details saved");
+      void refresh();
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   return (
     <>
@@ -114,43 +75,106 @@ export function StorefrontAdmin() {
         title="Storefront"
         note={
           API_URL
-            ? "Shown in the shop header, homepage and contact page. Leave a detail blank to use the standard text."
+            ? "What customers see in the shop header, homepage and contact page."
             : "Connect the API to edit the storefront."
         }
       />
-      <ListState pending={q.isLoading} error={q.error} />
+      <ListState pending={q.isLoading} error={q.data ? null : q.error} />
       {q.data && (
         <>
           <form
-            className={`${card} grid gap-4 md:grid-cols-2`}
+            className={`${card} grid gap-x-4 gap-y-5 md:grid-cols-2`}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              void run(() =>
-                api(
-                  "/storefront/settings",
-                  Object.fromEntries(
-                    details.map(([k]) => [k, String(f.get(k))]),
-                  ),
-                  "PUT",
+              save.mutate(
+                Object.fromEntries(
+                  details.map((d) => [d.name, String(f.get(d.name)).trim()]),
                 ),
               );
             }}
           >
-            <h2 className="text-2xl md:col-span-2">Business details</h2>
-            {details.map(([k, label, maxLength]) =>
-              field(k, label, q.data.settings[k], { maxLength }),
-            )}
-            <div className="flex items-end justify-end">
-              <button className="btn bg-cocoa text-white hover:bg-cocoa/90">
-                Save details
+            <div className="md:col-span-2">
+              <h2 className="text-2xl">Business details</h2>
+              <p className="mt-1.5 text-sm text-cocoa/70">
+                Leave a box empty to use the standard text shown in grey.
+              </p>
+            </div>
+            {details.map((d) => (
+              <label
+                key={d.name}
+                className={`block space-y-1 text-sm font-bold ${d.name === "announcement" || d.name === "address" ? "md:col-span-2" : ""}`}
+              >
+                <span>{d.label}</span>
+                <input
+                  name={d.name}
+                  maxLength={d.max}
+                  defaultValue={q.data.settings[d.name]}
+                  placeholder={standardDetails[d.name]}
+                  className={input}
+                />
+              </label>
+            ))}
+            <div className="flex items-end justify-end max-md:mt-1">
+              <button
+                disabled={save.isPending}
+                className="btn min-h-12 bg-pink text-white hover:bg-pink/90"
+              >
+                {save.isPending ? "Saving…" : "Save details"}
               </button>
             </div>
           </form>
-          <h2 className="text-2xl">Homepage banners</h2>
-          {q.data.banners.map(banner)}
-          {banner()}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <h2 className="text-2xl">Homepage banners</h2>
+            <button
+              type="button"
+              onClick={() => setOpen("new")}
+              className="btn bg-pink text-white hover:bg-pink/90"
+            >
+              <Plus className="size-4" aria-hidden />
+              Add banner
+            </button>
+          </div>
+          <DataTable
+            label="Homepage banners"
+            rows={q.data.banners}
+            columns={columns}
+            rowKey={(b) => String(b.id)}
+            onOpen={setOpen}
+            selected={open && open !== "new" ? open.id : null}
+            actions={(b) => (
+              <>
+                <RowAction
+                  label={`Edit ${b.title}`}
+                  icon={Pencil}
+                  onClick={() => setOpen(b)}
+                />
+                <RowAction
+                  label={`Delete ${b.title}`}
+                  icon={Trash2}
+                  onClick={() => setDeleting(b)}
+                />
+              </>
+            )}
+            empty="No banners yet, so the homepage doesn’t show the offers section."
+            mobile={(b) => (
+              <div className="flex items-center justify-between gap-3">
+                <span className="break-all text-cocoa/70">
+                  Opens {b.link} · order {b.position}
+                </span>
+                {shown(b)}
+              </div>
+            )}
+          />
         </>
+      )}
+      {open && (
+        <BannerPanel
+          key={open === "new" ? "new" : open.id}
+          banner={open === "new" ? undefined : open}
+          onClose={() => setOpen(null)}
+        />
       )}
       {deleting && (
         <ConfirmDialog
@@ -165,7 +189,7 @@ export function StorefrontAdmin() {
               "DELETE",
             );
             toast.success("Banner deleted");
-            void client.invalidateQueries({ queryKey: ["storefront-admin"] });
+            void refresh();
           }}
         >
           It will be removed from the homepage. This can’t be undone.

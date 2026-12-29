@@ -18,7 +18,7 @@ export type Banner = {
 export type Storefront = { settings: Settings; banners: Banner[] };
 
 /** Shown without an API, when the API can't be reached, and for any detail staff leave blank. */
-const defaults: Settings = {
+export const standardDetails: Settings = {
   announcement:
     "Fresh produce, hot meals & chilled sips · Same-day Lagos delivery & pickup",
   phone: "+234 800 827 8482",
@@ -28,21 +28,21 @@ const defaults: Settings = {
 };
 
 export async function getStorefront(): Promise<Storefront> {
-  if (!API_URL) return { settings: defaults, banners: [] };
+  if (!API_URL) return { settings: standardDetails, banners: [] };
   try {
     const { settings: s, banners } = (await api<Storefront>("/storefront"))
       .data;
     return {
       settings: {
-        announcement: s.announcement.trim() || defaults.announcement,
-        phone: s.phone.trim() || defaults.phone,
-        email: s.email.trim() || defaults.email,
-        address: s.address.trim() || defaults.address,
-        hours: s.hours.trim() || defaults.hours,
+        announcement: s.announcement.trim() || standardDetails.announcement,
+        phone: s.phone.trim() || standardDetails.phone,
+        email: s.email.trim() || standardDetails.email,
+        address: s.address.trim() || standardDetails.address,
+        hours: s.hours.trim() || standardDetails.hours,
       },
       banners,
     };
   } catch {
-    return { settings: defaults, banners: [] };
+    return { settings: standardDetails, banners: [] };
   }
 }

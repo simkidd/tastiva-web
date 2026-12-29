@@ -69,6 +69,7 @@ export function DataTable<T>({
   pending,
   error,
   empty,
+  pager,
 }: {
   label: string;
   rows: T[];
@@ -86,11 +87,21 @@ export function DataTable<T>({
   pending?: boolean;
   error?: Error | null;
   empty: string;
+  /** For lists the API sends one page at a time. Pages count from 1. */
+  pager?: {
+    page: number;
+    size: number;
+    total: number;
+    onPage: (page: number) => void;
+  };
 }) {
-  const [page, setPage] = useState(0);
-  const last = Math.max(0, Math.ceil(rows.length / PAGE) - 1);
-  const current = Math.min(page, last);
-  const shown = rows.slice(current * PAGE, (current + 1) * PAGE);
+  const [local, setLocal] = useState(0);
+  const size = pager?.size ?? PAGE;
+  const total = pager?.total ?? rows.length;
+  const last = Math.max(0, Math.ceil(total / size) - 1);
+  const current = Math.min(pager ? pager.page - 1 : local, last);
+  const setPage = (n: number) => (pager ? pager.onPage(n + 1) : setLocal(n));
+  const shown = pager ? rows : rows.slice(current * size, (current + 1) * size);
   const frame =
     "overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-xs";
 
@@ -216,8 +227,7 @@ export function DataTable<T>({
       {last > 0 && (
         <div className="flex items-center justify-between gap-3 border-t border-cocoa/10 px-4 py-3 text-sm">
           <p role="status" className="text-cocoa/70">
-            {current * PAGE + 1}–{current * PAGE + shown.length} of{" "}
-            {rows.length}
+            {current * size + 1}–{current * size + shown.length} of {total}
           </p>
           <div className="flex gap-2">
             <button

@@ -1,0 +1,39 @@
+{
+  "name": "tastiva-web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types test/*.test.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "@hookform/resolvers": "^7.0.37",
+    "@tanstack/react-query": "^5.109.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

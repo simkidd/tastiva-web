@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.09">
+  <!-- Mango / Fresh -->
+  <g transform="translate(18 16) rotate(-14 20 20)">
+    <path d="M22 8c8 0 14 7 13 16-1 10-9 18-17 18-6 0-10-4-10-10 0-9 6-24 14-24Z"/>
+    <path d="M22 8c2-4 6-6 10-5-1 4-5 6-10 5Z"/>
+  </g>
+
+  <!-- Smoothie / Sip cup -->
+  <g transform="translate(96 14) rotate(10 18 22)">
+    <path d="M10 14h16l-2 22H12L10 14Z"/>
+    <path d="M8 14h20"/>
+    <path d="M18 14V5l5-3"/>
+    <path d="M13 23c3-2 7 2 10 0"/>
+  </g>
+
+  <!-- Croissant / Bake -->
+  <g transform="translate(164 20) rotate(-18 20 16)">
+    <path d="M6 20c3-8 10-12 16-12s13 4 16 12c-4 3-9 2-16 2s-12 1-16-2Z"/>
+    <path d="M14 9l2 13M26 9l-2 13"/>
+  </g>
+
+  <!-- Hot Bowl / Meal -->
+  <g transform="translate(22 92) rotate(8 22 20)">
+    <path d="M6 20h32c0 9-7 15-16 15S6 29 6 20Z"/>
+    <path d="M13 35h18"/>
+    <path d="M15 13c0-3 2-4 0-7M22 13c0-3 2-4 0-7M29 13c0-3 2-4 0-7"/>
+  </g>
+
+  <!-- Cupcake / Treat -->
+  <g transform="translate(98 94) rotate(-8 18 20)">
+    <path d="M10 22h16l-2 13H12L10 22Z"/>
+    <path d="M8 22c0-5 4-8 10-8s10 3 10 8"/>
+    <circle cx="18" cy="11" r="2.5"/>
+  </g>
+
+  <!-- Brownie / Square treat -->
+  <g transform="translate(164 96) rotate(14 18 18)">
+    <rect x="8" y="10" width="20" height="18" rx="3"/>
+    <path d="M8 17h20"/>
+    <circle cx="14" cy="13.5" r="1"/>
+    <circle cx="22" cy="13.5" r="1"/>
+  </g>
+
+  <!-- Citrus / Leaf -->
+  <g transform="translate(26 164) rotate(-10 18 18)">
+    <circle cx="18" cy="18" r="11"/>
+    <path d="M18 7v22M7 18h22M10.5 10.5l15 15M25.5 10.5l-15 15"/>
+  </g>
+
+  <!-- Shopping Bag -->
+  <g transform="translate(102 162) rotate(12 18 18)">
+    <path d="M9 13h18l-1.5 17h-15L9 13Z"/>
+    <path d="M14 13v-3a4 4 0 0 1 8 0v3"/>
+  </g>
+
+  <!-- Sparkle / Star -->
+  <g transform="translate(172 164)">
+    <path d="M14 4l2.2 6.8L23 13l-6.8 2.2L14 22l-2.2-6.8L5 13l6.8-2.2L14 4Z"/>
+  </g>
+</svg>

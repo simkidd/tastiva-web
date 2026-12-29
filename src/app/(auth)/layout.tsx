@@ -1,0 +1,29 @@
+import Link from "next/link";
+
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-blush">
+      <header className="border-b border-cocoa/10 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link href="/" className="transition-opacity hover:opacity-85">
+            <img src="/logo.svg" alt="Tastiva home" className="w-28 sm:w-36" />
+          </Link>
+          {/* <Link
+            href="/shop"
+            className="btn btn-sm border border-cocoa/15 bg-white text-cocoa hover:bg-stone"
+          >
+            ← Back to shop
+          </Link> */}
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col bg-doodle">{children}</main>
+      <footer className="border-t border-cocoa/10 bg-white px-4 py-5 text-center text-xs text-cocoa/60">
+        Tastiva · Fresh produce, meals, sips, bakes &amp; treats
+      </footer>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { card, input } from "@/components/ui";
+import { sendEnquiry } from "@/lib/enquiries";
 
 const topics = [
   "Order help",
@@ -14,7 +15,7 @@ const topics = [
 ] as const;
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Enter your name"),
+  name: z.string().trim().min(2, "Enter your name").max(80),
   email: z.email("Enter a valid email"),
   message: z.string().trim().min(10, "Write at least 10 characters").max(1000),
 });
@@ -22,6 +23,7 @@ const schema = z.object({
 export function ContactForm() {
   const [topic, setTopic] = useState<(typeof topics)[number]>("Order help");
   const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState("");
 
   const {
     register,
@@ -60,7 +62,14 @@ export function ContactForm() {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(() => {
+      onSubmit={handleSubmit(async (v) => {
+        setFailed("");
+        try {
+          await sendEnquiry({ kind: "CONTACT", topic, ...v });
+        } catch (e) {
+          setFailed((e as Error).message);
+          return;
+        }
         setSent(true);
         reset();
         toast.success("Message received! We’ll reply shortly.");
@@ -127,11 +136,17 @@ export function ContactForm() {
         {error(errors.message?.message)}
       </label>
 
+      {failed && (
+        <p role="alert" className="text-sm font-semibold text-pink">
+          {failed}
+        </p>
+      )}
+
       <button
         disabled={isSubmitting}
         className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
       >
-        Send message →
+        {isSubmitting ? "Sending…" : "Send message →"}
       </button>
     </form>
   );

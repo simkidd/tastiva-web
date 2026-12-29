@@ -38,6 +38,9 @@ const actions: Record<string, Say> = {
   "PATCH /users/:id/role": (_, b) =>
     `Changed someone’s role to ${words(b.role)}`,
   "PATCH /users/me": () => "Changed their own name",
+  "POST /enquiries": () => "Sent an enquiry",
+  "PATCH /enquiries/:id": (_, b) =>
+    b.handled ? "Marked an enquiry as handled" : "Marked an enquiry as new",
   "PUT /storefront/settings": () => "Edited the business details",
   "POST /storefront/banners": (_, b) => `Added the banner ${b.title}`,
   "PATCH /storefront/banners/:id": (_, b) => `Edited the banner ${b.title}`,

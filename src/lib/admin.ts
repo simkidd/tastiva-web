@@ -13,15 +13,23 @@ const all = [
   "staff",
   "reports",
   "customers",
+  "enquiries",
   "storefront",
 ];
 export const roles = {
   SUPER_ADMIN: [...all, "audit"],
   BUSINESS_ADMIN: all,
-  STORE_MANAGER: ["orders", "products", "categories", "inventory", "reports"],
+  STORE_MANAGER: [
+    "orders",
+    "products",
+    "categories",
+    "inventory",
+    "reports",
+    "enquiries",
+  ],
   ORDER_MANAGER: ["orders"],
   INVENTORY_MANAGER: ["inventory"],
-  CUSTOMER_SUPPORT: ["customers"],
+  CUSTOMER_SUPPORT: ["customers", "enquiries"],
 } as Record<string, string[]>;
 export type AdminOrder = Order & {
   state: string;
@@ -263,11 +271,12 @@ export async function uploadImage(
   await api(`/products/${p.slug}`, { image }, "PATCH");
   return image;
 }
-/** A date some days ago. Lagos is UTC+1 all year, and the API groups sales by Lagos day. */
+// Lagos is UTC+1 all year, and the API groups sales by Lagos day.
+const dayInLagos = (ms: number) =>
+  new Date(ms + 3_600_000).toISOString().slice(0, 10);
+/** A date some days ago. */
 export const lagosDay = (back: number) =>
-  new Date(Date.now() + 3_600_000 - back * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  dayInLagos(Date.now() - back * 86_400_000);
 export type SalesDay = { date: string; orders: number; sales: number };
 export async function salesReport(
   from: string,
@@ -275,22 +284,18 @@ export async function salesReport(
 ): Promise<SalesDay[]> {
   if (API_URL)
     return (await api<SalesDay[]>(`/reports/sales?from=${from}&to=${to}`)).data;
+  const placedOn = (o: AdminOrder) => dayInLagos(Date.parse(o.createdAt));
   const done = (await adminOrders()).filter(
-    (o) =>
-      o.state === "COMPLETED" &&
-      o.createdAt.slice(0, 10) >= from &&
-      o.createdAt.slice(0, 10) <= to,
+    (o) => o.state === "COMPLETED" && placedOn(o) >= from && placedOn(o) <= to,
   );
-  return [...new Set(done.map((o) => o.createdAt.slice(0, 10)))]
-    .sort()
-    .map((date) => {
-      const day = done.filter((o) => o.createdAt.startsWith(date));
-      return {
-        date,
-        orders: day.length,
-        sales: day.reduce((n, o) => n + o.total, 0),
-      };
-    });
+  return [...new Set(done.map(placedOn))].sort().map((date) => {
+    const day = done.filter((o) => placedOn(o) === date);
+    return {
+      date,
+      orders: day.length,
+      sales: day.reduce((n, o) => n + o.total, 0),
+    };
+  });
 }
 export type Customer = {
   id: string;

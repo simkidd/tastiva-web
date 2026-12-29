@@ -4,6 +4,7 @@ import {
   ClipboardList,
   History,
   LayoutDashboard,
+  MessageSquare,
   Package,
   Store,
   Tags,
@@ -24,6 +25,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
     items: [
       { label: "Orders", section: "orders", icon: ClipboardList },
       { label: "Customers", section: "customers", icon: Users },
+      { label: "Enquiries", section: "enquiries", icon: MessageSquare },
       { label: "Discounts", section: "discounts", icon: TicketPercent },
     ],
   },

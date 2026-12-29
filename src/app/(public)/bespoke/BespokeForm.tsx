@@ -5,16 +5,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { card, input } from "@/components/ui";
+import { sendEnquiry } from "@/lib/enquiries";
 
 const orderTypes = ["Custom cake", "Office lunch", "Party platter", "Gift hamper"] as const;
 const budgets = ["₦25,000 – ₦50,000", "₦50,000 – ₦150,000", "₦150,000 – ₦350,000", "₦350,000+"] as const;
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Enter your name"),
-  phone: z.string().trim().min(7, "Enter a valid phone number"),
+  name: z.string().trim().min(2, "Enter your name").max(80),
+  phone: z.string().trim().min(7, "Enter a valid phone number").max(30),
   email: z.email("Enter a valid email"),
   eventDate: z.string().trim().min(1, "Pick a target date"),
-  servings: z.string().trim().min(1, "Enter estimated guests or boxes"),
+  servings: z.string().trim().min(1, "Enter estimated guests or boxes").max(80),
   details: z.string().trim().min(12, "Share a few details about what you’d like").max(1500),
 });
 
@@ -24,6 +25,7 @@ export function BespokeForm() {
   const [kind, setKind] = useState<(typeof orderTypes)[number]>("Custom cake");
   const [budget, setBudget] = useState<(typeof budgets)[number]>("₦50,000 – ₦150,000");
   const [submitted, setSubmitted] = useState(false);
+  const [failed, setFailed] = useState("");
 
   const {
     register,
@@ -61,7 +63,14 @@ export function BespokeForm() {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(() => {
+      onSubmit={handleSubmit(async ({ details, ...v }) => {
+        setFailed("");
+        try {
+          await sendEnquiry({ kind: "BESPOKE", topic: kind, budget, message: details, ...v });
+        } catch (e) {
+          setFailed((e as Error).message);
+          return;
+        }
         setSubmitted(true);
         reset();
         toast.success("Bespoke request received! We’ll send a quote shortly.");
@@ -159,8 +168,14 @@ export function BespokeForm() {
         {error(errors.details?.message)}
       </label>
 
+      {failed && (
+        <p role="alert" className="text-sm font-semibold text-pink">
+          {failed}
+        </p>
+      )}
+
       <button disabled={isSubmitting} className="btn btn-lg w-full bg-cocoa text-white hover:bg-pink">
-        Request bespoke quote →
+        {isSubmitting ? "Sending…" : "Request bespoke quote →"}
       </button>
     </form>
   );

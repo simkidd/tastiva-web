@@ -8,7 +8,8 @@ type Props = {
   section: string;
   can: (section: string) => boolean;
   user: { name: string; role: string };
-  waiting: number;
+  /** Counts beside a link, by section. `note` finishes the count for screen readers. */
+  badges: Record<string, { count: number; note: string }>;
   /** Icons only, on wide screens. */
   collapsed?: boolean;
   onNavigate?: () => void;
@@ -23,7 +24,7 @@ export function AdminSidebar({
   section,
   can,
   user,
-  waiting,
+  badges,
   collapsed = false,
   onNavigate,
   onSignOut,
@@ -88,7 +89,7 @@ export function AdminSidebar({
             <ul className="space-y-0.5">
               {g.items.map((item) => {
                 const active = section === item.section;
-                const badge = item.section === "orders" ? waiting : 0;
+                const badge = badges[item.section];
                 return (
                   <li key={item.section}>
                     <Link
@@ -103,7 +104,7 @@ export function AdminSidebar({
                         aria-hidden
                       />
                       <span className={text}>{item.label}</span>
-                      {badge > 0 && (
+                      {badge?.count > 0 && (
                         <span
                           className={
                             collapsed
@@ -112,9 +113,9 @@ export function AdminSidebar({
                           }
                         >
                           <span className={collapsed ? "sr-only" : ""}>
-                            {badge}
+                            {badge.count}
                           </span>
-                          <span className="sr-only"> waiting to confirm</span>
+                          <span className="sr-only"> {badge.note}</span>
                         </span>
                       )}
                     </Link>

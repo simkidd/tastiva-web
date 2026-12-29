@@ -13,6 +13,7 @@ import {
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { adminLogout, adminOrders } from "@/lib/admin";
 import { API_URL } from "@/lib/api";
+import { listEnquiries } from "@/lib/enquiries";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { navGroups } from "@/components/admin/nav";
 import { card } from "@/components/ui";
@@ -48,6 +49,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     queryKey: ["admin-orders"],
     queryFn: adminOrders,
     enabled: can("orders"),
+  });
+  // Shares its first key with the Enquiries page, so handling one updates the count.
+  const enquiries = useQuery({
+    queryKey: ["enquiries", "count"],
+    queryFn: async () => (await listEnquiries("new", 1)).meta?.total ?? 0,
+    enabled: can("enquiries"),
   });
 
   useEffect(() => {
@@ -106,6 +113,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
   const page = group?.items.find((i) => i.section === section);
   const role = me.data.role.replaceAll("_", " ").toLowerCase();
+  const waiting = orders.data?.filter((o) => o.state === "PENDING").length ?? 0;
   const sidebar = {
     section,
     can,
@@ -113,7 +121,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       name: me.data.name || me.data.email,
       role: role.charAt(0).toUpperCase() + role.slice(1),
     },
-    waiting: orders.data?.filter((o) => o.state === "PENDING").length ?? 0,
+    badges: {
+      orders: { count: waiting, note: "waiting to confirm" },
+      enquiries: { count: enquiries.data ?? 0, note: "new" },
+    },
     onSignOut: leave,
   };
 
@@ -209,12 +220,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             Sample data
           </span>
         )}
-        {sidebar.waiting > 0 && section !== "orders" && (
+        {waiting > 0 && section !== "orders" && (
           <Link
             href="/admin/orders?tab=new"
             className="btn btn-sm shrink-0 bg-pink text-white hover:bg-pink/90"
           >
-            {sidebar.waiting} to confirm
+            {waiting} to confirm
           </Link>
         )}
       </header>

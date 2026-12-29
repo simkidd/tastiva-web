@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, MapPin, Phone, StickyNote, Store } from "lucide-react";
 import { nextStates, setOrderState, type AdminOrder } from "@/lib/admin";
 import { naira } from "@/lib/pricing";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SidePanel } from "@/components/admin/SidePanel";
 import { OrderStatus, stateLabel } from "./OrderStatus";
 
@@ -28,10 +29,7 @@ export function OrderPanel({
   const move = useMutation({
     mutationFn: (status: string) => setOrderState(o.number, status),
     // Waits for the fresh list, so the old buttons can't be pressed twice.
-    onSettled: async () => {
-      await client.invalidateQueries({ queryKey: ["admin-orders"] });
-      setCancelling(false);
-    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["admin-orders"] }),
   });
 
   const next = moves(o);
@@ -61,65 +59,53 @@ export function OrderPanel({
         (next.length > 0 || move.isError || move.isSuccess) && (
           <>
             {message}
-            {cancelling && next.includes("CANCELLED") ? (
-              <>
-                <p className="mb-3 text-sm">
-                  <b>Cancel this order?</b> This can’t be undone.
-                  {o.paid &&
-                    " The customer has paid, and cancelling here doesn’t send their money back."}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    autoFocus
-                    disabled={move.isPending}
-                    onClick={() => setCancelling(false)}
-                    className="btn flex-1 border border-cocoa/15 hover:bg-stone"
-                  >
-                    Keep order
-                  </button>
-                  <button
-                    type="button"
-                    disabled={move.isPending}
-                    onClick={() => move.mutate("CANCELLED")}
-                    className="btn flex-1 bg-pink text-white hover:bg-pink/90"
-                  >
-                    Yes, cancel it
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {forward.map((s, i) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={move.isPending}
-                    onClick={() => move.mutate(s)}
-                    className={`btn flex-1 whitespace-nowrap ${i ? "border border-cocoa/15 hover:bg-stone" : "bg-cocoa text-white hover:bg-cocoa/90"}`}
-                  >
-                    Mark {stateLabel(s).toLowerCase()}
-                  </button>
-                ))}
-                {next.includes("CANCELLED") && (
-                  <button
-                    type="button"
-                    disabled={move.isPending}
-                    onClick={() => {
-                      move.reset();
-                      setCancelling(true);
-                    }}
-                    className="btn flex-1 whitespace-nowrap text-pink hover:bg-blush"
-                  >
-                    Cancel order
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {forward.map((s, i) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={move.isPending}
+                  onClick={() => move.mutate(s)}
+                  className={`btn flex-1 whitespace-nowrap ${i ? "border border-cocoa/15 hover:bg-stone" : "bg-cocoa text-white hover:bg-cocoa/90"}`}
+                >
+                  Mark {stateLabel(s).toLowerCase()}
+                </button>
+              ))}
+              {next.includes("CANCELLED") && (
+                <button
+                  type="button"
+                  disabled={move.isPending}
+                  onClick={() => {
+                    move.reset();
+                    setCancelling(true);
+                  }}
+                  className="btn flex-1 whitespace-nowrap text-pink hover:bg-blush"
+                >
+                  Cancel order
+                </button>
+              )}
+            </div>
           </>
         )
       }
     >
+      {cancelling && (
+        <ConfirmDialog
+          title={`Cancel ${o.number}?`}
+          confirm="Cancel order"
+          cancel="Keep order"
+          onConfirm={() => move.mutateAsync("CANCELLED")}
+          onClose={() => setCancelling(false)}
+        >
+          The customer will be emailed, and this can’t be undone.
+          {o.paid && (
+            <b className="mt-2 block">
+              They have already paid. Cancelling here doesn’t send their money
+              back.
+            </b>
+          )}
+        </ConfirmDialog>
+      )}
       <div className="space-y-6 text-sm">
         <div className="flex flex-wrap items-center gap-3">
           <OrderStatus state={o.state} />

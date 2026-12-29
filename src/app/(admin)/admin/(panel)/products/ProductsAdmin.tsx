@@ -1,115 +1,195 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
-import { adminProducts, archiveProduct, type AdminProduct } from "@/lib/admin";
+import { useQuery } from "@tanstack/react-query";
+import { Archive, Pencil, Plus, Search } from "lucide-react";
+import {
+  adminProducts,
+  categoryName,
+  inventory,
+  type AdminProduct,
+} from "@/lib/admin";
+import { categories } from "@/lib/catalog";
 import { naira } from "@/lib/pricing";
-import { AdminHead, ListState } from "@/components/admin/AdminHead";
-import { Media } from "@/components/admin/Media";
-import { ProductForm } from "@/components/admin/ProductForm";
-import { card, input } from "@/components/ui";
+import { AdminHead } from "@/components/admin/AdminHead";
+import {
+  DataTable,
+  RowAction,
+  type Column,
+} from "@/components/admin/DataTable";
+import { FilterTabs } from "@/components/admin/FilterTabs";
+import { Pill } from "@/components/admin/Pill";
+import { ProductName } from "@/components/admin/ProductName";
+import { StockLevel } from "@/components/admin/StockLevel";
+import { input } from "@/components/ui";
+import { ArchiveDialog } from "./ArchiveProduct";
+
+const options = (p: AdminProduct) =>
+  [
+    p.sizes.length &&
+      `${p.sizes.length} ${p.sizes.length === 1 ? "size" : "sizes"}`,
+    p.addOns.length &&
+      `${p.addOns.length} ${p.addOns.length === 1 ? "add-on" : "add-ons"}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 export function ProductsAdmin() {
-  const client = useQueryClient();
-  const [open, setOpen] = useState<AdminProduct | "new" | null>(null);
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const [tab, setTab] = useState(params.get("category") ?? "all");
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [archiving, setArchiving] = useState<AdminProduct | null>(null);
   const products = useQuery({
     queryKey: ["admin-products"],
     queryFn: adminProducts,
   });
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: ["admin-products"] });
-  const edit = (p: AdminProduct | "new") => {
-    setOpen(p);
-    window.scrollTo({ top: 0 });
+  const items = useQuery({ queryKey: ["inventory"], queryFn: inventory });
+
+  // The filters live in the address, so coming back from a product keeps them.
+  const query = (category: string, text: string) => {
+    const s = new URLSearchParams({
+      ...(category !== "all" && { category }),
+      ...(text.trim() && { q: text.trim() }),
+    }).toString();
+    return s ? `?${s}` : "";
   };
-  const archive = async (p: AdminProduct) => {
-    if (!confirm(`Archive ${p.name}? It will disappear from the shop.`)) return;
-    try {
-      await archiveProduct(p.slug);
-      toast.success(`${p.name} archived`);
-      if (open !== "new" && open?.slug === p.slug) setOpen(null);
-      void refresh();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
+  const filter = (category: string, text: string) => {
+    setTab(category);
+    setQ(text);
+    window.history.replaceState(
+      null,
+      "",
+      `/admin/products${query(category, text)}`,
+    );
   };
-  const rows = products.data?.filter((p) =>
+
+  const link = (p: AdminProduct) =>
+    `/admin/products/${encodeURIComponent(p.slug)}${query(tab, q)}`;
+  const stock = (p: AdminProduct) =>
+    items.data?.find((i) => i.slug === p.slug)?.stock;
+  const found = (products.data ?? []).filter((p) =>
     p.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const editing = open === "new" || !open ? undefined : open;
+  const rows = found.filter((p) => tab === "all" || p.category === tab);
+
+  const columns: Column<AdminProduct>[] = [
+    {
+      key: "name",
+      header: "Product",
+      cell: (p) => <ProductName name={p.name} image={p.image} />,
+    },
+    {
+      key: "category",
+      header: "Category",
+      cell: (p) => categoryName(p.category),
+    },
+    {
+      key: "options",
+      header: "Options",
+      cell: (p) => options(p) || <span className="text-cocoa/60">–</span>,
+      className: "max-xl:hidden",
+    },
+    {
+      key: "stock",
+      header: "Stock",
+      cell: (p) => <StockLevel stock={stock(p)} />,
+      className: "whitespace-nowrap",
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (p) => (
+        <Pill on={p.available}>
+          {p.available ? "Available" : "Unavailable"}
+        </Pill>
+      ),
+    },
+    {
+      key: "price",
+      header: "Price",
+      align: "right",
+      cell: (p) => <b className="tabular-nums">{naira(p.price)}</b>,
+    },
+  ];
 
   return (
     <>
       <AdminHead title="Products">
-        <button
-          type="button"
-          className="btn bg-pink text-white hover:bg-pink/90"
-          onClick={() => edit("new")}
-        >
-          Add product
-        </button>
-      </AdminHead>
-      {open && (
-        <ProductForm
-          key={editing?.slug ?? "new"}
-          product={editing}
-          close={() => setOpen(null)}
-          saved={() => {
-            setOpen(null);
-            void refresh();
-          }}
-        />
-      )}
-      {editing && (
-        <Media
-          key={`media-${editing.slug}`}
-          product={editing}
-          changed={() => void refresh()}
-        />
-      )}
-      <input
-        aria-label="Search products"
-        placeholder="Search products"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        className={`${input} sm:max-w-xs`}
-      />
-      <ListState
-        pending={products.isPending}
-        error={products.error}
-        empty={rows?.length === 0 && "No products found."}
-      />
-      {rows?.map((p) => (
-        <div
-          key={p.slug}
-          className={`${card} flex flex-wrap items-center gap-3`}
-        >
-          <div className="min-w-40 flex-1">
-            <p className="font-bold">{p.name}</p>
-            <p className="text-xs text-cocoa/65 capitalize">
-              {p.category} · {p.available ? "available" : "unavailable"}
-            </p>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <div className="relative min-w-48 flex-1 sm:w-64">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-cocoa/60"
+              aria-hidden
+            />
+            <input
+              type="search"
+              aria-label="Search products"
+              placeholder="Search products"
+              value={q}
+              onChange={(e) => filter(tab, e.target.value)}
+              className={`${input} pl-10`}
+            />
           </div>
-          <b className="font-display text-xl">{naira(p.price)}</b>
-          <button
-            type="button"
-            aria-label={`Edit ${p.name}`}
-            className="btn btn-sm border border-cocoa/15 hover:border-cocoa"
-            onClick={() => edit(p)}
+          <Link
+            href={`/admin/products/new${query(tab, q)}`}
+            className="btn min-h-12 bg-pink text-white hover:bg-pink/90"
           >
-            Edit
-          </button>
-          <button
-            type="button"
-            aria-label={`Archive ${p.name}`}
-            className="btn btn-sm text-pink hover:bg-blush"
-            onClick={() => archive(p)}
-          >
-            Archive
-          </button>
+            <Plus className="size-4" aria-hidden />
+            Add product
+          </Link>
         </div>
-      ))}
+      </AdminHead>
+      <FilterTabs
+        label="Filter by category"
+        value={tab}
+        onChange={(id) => filter(id, q)}
+        tabs={[
+          { id: "all", label: "All", count: found.length },
+          ...categories.map((c) => ({
+            id: c.slug,
+            label: c.name,
+            count: found.filter((p) => p.category === c.slug).length,
+          })),
+        ]}
+      />
+      <DataTable
+        key={`${tab} ${q}`}
+        label="Products"
+        rows={rows}
+        columns={columns}
+        rowKey={(p) => p.slug}
+        href={link}
+        actions={(p) => (
+          <>
+            <RowAction label={`Edit ${p.name}`} icon={Pencil} href={link(p)} />
+            <RowAction
+              label={`Archive ${p.name}`}
+              icon={Archive}
+              onClick={() => setArchiving(p)}
+            />
+          </>
+        )}
+        pending={products.isPending}
+        error={products.data ? null : products.error}
+        empty={
+          q.trim() || tab !== "all" ? "No products match." : "No products yet."
+        }
+        mobile={(p) => (
+          <div className="flex items-center justify-between gap-3 pl-14">
+            <span className="flex flex-wrap gap-x-3">
+              <b className="tabular-nums">{naira(p.price)}</b>
+              {typeof stock(p) === "number" && <StockLevel stock={stock(p)} />}
+            </span>
+            <Pill on={p.available}>
+              {p.available ? "Available" : "Unavailable"}
+            </Pill>
+          </div>
+        )}
+      />
+      {archiving && (
+        <ArchiveDialog product={archiving} onClose={() => setArchiving(null)} />
+      )}
     </>
   );
 }

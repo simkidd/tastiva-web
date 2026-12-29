@@ -40,7 +40,7 @@ function LoadingFrame() {
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
-  const section = usePathname().split("/")[2] ?? "";
+  const [, , section = "", record] = usePathname().split("/");
   const { me, allowed, can } = useAdminAccess();
   const menu = useRef<HTMLDialogElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -181,8 +181,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <ChevronRight className="size-4" aria-hidden />
               </li>
             )}
+            {record && page && (
+              <li className="flex items-center gap-1.5 text-cocoa/60 max-sm:hidden">
+                <Link
+                  href={`/admin/${page.section}`}
+                  className="hover:text-cocoa hover:underline"
+                >
+                  {page.label}
+                </Link>
+                <ChevronRight className="size-4" aria-hidden />
+              </li>
+            )}
             <li aria-current="page" className="truncate font-bold">
-              {page?.label ?? "Admin"}
+              {record
+                ? record === "new"
+                  ? "New"
+                  : "Edit"
+                : (page?.label ?? "Admin")}
             </li>
           </ol>
         </nav>
@@ -196,7 +211,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         )}
         {sidebar.waiting > 0 && section !== "orders" && (
           <Link
-            href="/admin/orders"
+            href="/admin/orders?tab=new"
             className="btn btn-sm shrink-0 bg-pink text-white hover:bg-pink/90"
           >
             {sidebar.waiting} to confirm

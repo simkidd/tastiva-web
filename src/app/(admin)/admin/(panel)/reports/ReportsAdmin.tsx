@@ -1,21 +1,15 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { salesReport } from "@/lib/admin";
+import { lagosDay, salesReport } from "@/lib/admin";
 import { toCsv } from "@/lib/csv";
 import { naira } from "@/lib/pricing";
 import { AdminHead, ListState } from "@/components/admin/AdminHead";
 import { card, input } from "@/components/ui";
 
-// Lagos is UTC+1 all year, and the API groups sales by Lagos day.
-const day = (back: number) =>
-  new Date(Date.now() + 3_600_000 - back * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-
 export function ReportsAdmin() {
-  const [from, setFrom] = useState(() => day(29));
-  const [to, setTo] = useState(() => day(0));
+  const [from, setFrom] = useState(() => lagosDay(29));
+  const [to, setTo] = useState(() => lagosDay(0));
   const report = useQuery({
     queryKey: ["sales", from, to],
     queryFn: () => salesReport(from, to),

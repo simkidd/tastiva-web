@@ -1,88 +1,151 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Pencil, Search } from "lucide-react";
+import { categoryName, inventory, type StockItem } from "@/lib/admin";
+import { AdminHead } from "@/components/admin/AdminHead";
 import {
-  adminProducts,
-  lowStock,
-  setStock,
-  type AdminProduct,
-} from "@/lib/admin";
-import { AdminHead, ListState } from "@/components/admin/AdminHead";
-import { card, input } from "@/components/ui";
+  DataTable,
+  RowAction,
+  type Column,
+} from "@/components/admin/DataTable";
+import { FilterTabs } from "@/components/admin/FilterTabs";
+import { ProductName } from "@/components/admin/ProductName";
+import { LOW_STOCK, StockLevel } from "@/components/admin/StockLevel";
+import { input } from "@/components/ui";
+import { StockPanel } from "./StockPanel";
+
+const tabs = [
+  { id: "all", label: "All", test: () => true },
+  {
+    id: "low",
+    label: "Low",
+    test: ({ stock }: StockItem) => !!stock && stock <= LOW_STOCK,
+  },
+  {
+    id: "out",
+    label: "Sold out",
+    test: ({ stock }: StockItem) => stock === 0,
+  },
+  {
+    id: "untracked",
+    label: "Not tracked",
+    test: ({ stock }: StockItem) => stock === null,
+  },
+];
+
+const columns: Column<StockItem>[] = [
+  {
+    key: "name",
+    header: "Product",
+    cell: (p) => <ProductName name={p.name} image={p.image} />,
+  },
+  {
+    key: "category",
+    header: "Category",
+    cell: (p) => categoryName(p.category),
+  },
+  {
+    key: "shop",
+    header: "In the shop",
+    cell: (p) => (p.available ? "Available" : "Unavailable"),
+    className: "max-lg:hidden",
+  },
+  {
+    key: "stock",
+    header: "Stock",
+    align: "right",
+    cell: (p) => <StockLevel stock={p.stock} />,
+    className: "whitespace-nowrap tabular-nums",
+  },
+];
 
 export function InventoryAdmin() {
-  const client = useQueryClient();
-  const products = useQuery({
-    queryKey: ["admin-products"],
-    queryFn: adminProducts,
-  });
-  const low = useQuery({ queryKey: ["low-stock"], queryFn: lowStock });
-  const save = async (e: React.FormEvent<HTMLFormElement>, p: AdminProduct) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    try {
-      await setStock(p, Number(f.get("stock")), String(f.get("reason")));
-      toast.success(`${p.name} updated`);
-      form.reset();
-      void client.invalidateQueries({ queryKey: ["admin-products"] });
-      void client.invalidateQueries({ queryKey: ["low-stock"] });
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  };
+  const [q, setQ] = useState("");
+  const [tab, setTab] = useState(useSearchParams().get("tab") ?? "all");
+  const [open, setOpen] = useState<string | null>(null);
+  const items = useQuery({ queryKey: ["inventory"], queryFn: inventory });
+
+  const found = (items.data ?? []).filter((p) =>
+    p.name.toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  const rows = found.filter((tabs.find((t) => t.id === tab) ?? tabs[0]).test);
+  const current = items.data?.find((p) => p.slug === open);
 
   return (
     <>
       <AdminHead
         title="Inventory"
-        note="Enter the counted quantity and why it changed. The API shows current stock only for items with 5 or fewer left."
+        note={`Low means ${LOW_STOCK} or fewer left. Products that are not tracked can always be ordered.`}
+      >
+        <div className="relative w-full sm:w-72">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-cocoa/60"
+            aria-hidden
+          />
+          <input
+            type="search"
+            aria-label="Search inventory"
+            placeholder="Search products"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className={`${input} pl-10`}
+          />
+        </div>
+      </AdminHead>
+      <FilterTabs
+        label="Filter by stock"
+        value={tab}
+        onChange={setTab}
+        tabs={tabs.map((t) => ({
+          id: t.id,
+          label: t.label,
+          count: found.filter(t.test).length,
+        }))}
       />
-      <ListState pending={products.isPending} error={products.error} />
-      {products.data?.map((p) => {
-        const stock =
-          p.stock ?? low.data?.find((l) => l.slug === p.slug)?.stock;
-        return (
-          <form
-            key={p.slug}
-            onSubmit={(e) => save(e, p)}
-            className={`${card} flex flex-wrap items-center gap-2`}
-          >
-            <p className="min-w-40 flex-1 font-bold">
-              {p.name}
-              {stock !== undefined && (
-                <span
-                  className={`block text-xs ${stock <= 5 ? "text-pink" : "text-cocoa/65"}`}
-                >
-                  {stock} in stock
-                </span>
-              )}
-            </p>
-            <input
-              name="stock"
-              type="number"
-              min={0}
-              step={1}
-              required
-              aria-label={`Stock for ${p.name}`}
-              placeholder="Qty"
-              className={`${input} max-w-24`}
-            />
-            <input
-              name="reason"
-              required
-              minLength={3}
-              maxLength={100}
-              aria-label={`Reason for ${p.name}`}
-              placeholder="Reason"
-              className={`${input} max-w-48`}
-            />
-            <button className="btn bg-cocoa text-white hover:bg-cocoa/90">
-              Update
-            </button>
-          </form>
-        );
-      })}
+      <DataTable
+        key={`${tab} ${q}`}
+        label="Inventory"
+        rows={rows}
+        columns={columns}
+        rowKey={(p) => p.slug}
+        onOpen={(p) => setOpen(p.slug)}
+        selected={open}
+        actions={(p) => (
+          <RowAction
+            label={`Update stock of ${p.name}`}
+            icon={Pencil}
+            onClick={() => setOpen(p.slug)}
+          />
+        )}
+        pending={items.isPending}
+        error={items.data ? null : items.error}
+        empty={
+          q.trim()
+            ? "No products match."
+            : tab === "low"
+              ? "Nothing is running low."
+              : tab === "out"
+                ? "Nothing is sold out."
+                : tab === "untracked"
+                  ? "Every product is tracked."
+                  : "No products yet."
+        }
+        mobile={(p) => (
+          <div className="flex justify-between gap-3 pl-14">
+            <span className="text-cocoa/70">{categoryName(p.category)}</span>
+            <StockLevel stock={p.stock} />
+          </div>
+        )}
+      />
+      {current && (
+        <StockPanel
+          key={current.slug}
+          item={current}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 // Admin data adapter. Without NEXT_PUBLIC_API_URL it serves DEVELOPMENT SAMPLE DATA kept in this browser.
 import { api, API_URL } from "./api";
 import { signIn } from "./auth";
-import { listProducts, type Product } from "./catalog";
+import { categories, listProducts, type Product } from "./catalog";
 import type { Order } from "./orders";
 const all = [
   "orders",
@@ -153,35 +153,63 @@ export type ProductInput = {
 export async function saveProduct(
   input: ProductInput,
   existing?: AdminProduct,
-) {
+): Promise<AdminProduct> {
   const { sku, ...rest } = input;
   if (existing) {
-    if (API_URL) {
-      await api(`/products/${existing.slug}`, sku ? input : rest, "PATCH");
-      return;
-    }
-    edit(existing.slug, { ...existing, ...rest });
-    return;
+    if (API_URL)
+      return (
+        await api<AdminProduct>(
+          `/products/${existing.slug}`,
+          sku ? input : rest,
+          "PATCH",
+        )
+      ).data;
+    const next = { ...existing, ...rest };
+    edit(existing.slug, next);
+    return next;
   }
   const slug = input.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  if (API_URL) {
-    await api("/products", { ...input, slug });
-    return;
-  }
+  if (API_URL)
+    return (await api<AdminProduct>("/products", { ...input, slug })).data;
   if ((await adminProducts()).some((p) => p.slug === slug))
     throw new Error("A product with that name exists");
-  edit(slug, { ...rest, slug, sizes: [], addOns: [] });
+  const added = { ...rest, slug, sizes: [], addOns: [] };
+  edit(slug, added);
+  return added;
 }
 export async function archiveProduct(slug: string) {
   if (API_URL) await api(`/products/${slug}`, undefined, "DELETE");
   else edit(slug, null);
 }
-export async function setStock(p: AdminProduct, stock: number, reason: string) {
-  if (API_URL) await api(`/inventory/${p.slug}`, { stock, reason }, "PUT");
-  else edit(p.slug, { ...p, stock });
+export const categoryName = (slug: string) =>
+  categories.find((c) => c.slug === slug)?.name ?? slug;
+/** `stock` is null when the product is not counted. */
+export type StockItem = {
+  slug: string;
+  name: string;
+  category: string;
+  image?: string;
+  available: boolean;
+  stock: number | null;
+};
+export const inventory = async (): Promise<StockItem[]> =>
+  API_URL
+    ? (await api<StockItem[]>("/inventory")).data
+    : (await adminProducts()).map((p) => ({ ...p, stock: p.stock ?? null }));
+export async function setStock(slug: string, stock: number, reason: string) {
+  if (API_URL) {
+    await api(
+      `/inventory/${encodeURIComponent(slug)}`,
+      { stock, reason },
+      "PUT",
+    );
+    return;
+  }
+  const p = (await adminProducts()).find((x) => x.slug === slug);
+  if (p) edit(slug, { ...p, stock });
 }
 export const lowStock = async () =>
   API_URL
@@ -199,16 +227,21 @@ export type OptionRow = {
   label: string;
   priceDelta: number;
 };
-export async function saveOptions(p: AdminProduct, options: OptionRow[]) {
-  if (API_URL) {
-    await api(`/products/${p.slug}/options`, { options }, "PUT");
-    return;
-  }
+export async function saveOptions(
+  p: AdminProduct,
+  options: OptionRow[],
+): Promise<AdminProduct> {
+  if (API_URL)
+    return (
+      await api<AdminProduct>(`/products/${p.slug}/options`, { options }, "PUT")
+    ).data;
   const pick = (kind: string) =>
     options
       .filter((o) => o.kind === kind)
       .map((o) => ({ id: o.code, label: o.label, priceDelta: o.priceDelta }));
-  edit(p.slug, { ...p, sizes: pick("SIZE"), addOns: pick("ADDON") });
+  const next = { ...p, sizes: pick("SIZE"), addOns: pick("ADDON") };
+  edit(p.slug, next);
+  return next;
 }
 export async function uploadImage(
   p: AdminProduct,
@@ -230,6 +263,11 @@ export async function uploadImage(
   await api(`/products/${p.slug}`, { image }, "PATCH");
   return image;
 }
+/** A date some days ago. Lagos is UTC+1 all year, and the API groups sales by Lagos day. */
+export const lagosDay = (back: number) =>
+  new Date(Date.now() + 3_600_000 - back * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 export type SalesDay = { date: string; orders: number; sales: number };
 export async function salesReport(
   from: string,

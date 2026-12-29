@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, API_URL } from "@/lib/api";
 import type { Banner, Settings, Storefront } from "@/lib/storefront";
 import { AdminHead, ListState } from "@/components/admin/AdminHead";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { card, input } from "@/components/ui";
 
 const details: [keyof Settings, string, number][] = [
@@ -16,6 +18,7 @@ const details: [keyof Settings, string, number][] = [
 
 export function StorefrontAdmin() {
   const client = useQueryClient();
+  const [deleting, setDeleting] = useState<Banner | null>(null);
   const q = useQuery({
     queryKey: ["storefront-admin"],
     queryFn: async () => (await api<Storefront>("/storefront/admin")).data,
@@ -93,10 +96,7 @@ export function StorefrontAdmin() {
           <button
             type="button"
             className="btn text-pink hover:bg-blush"
-            onClick={() =>
-              confirm(`Delete ${b.title}?`) &&
-              run(() => api(`/storefront/banners/${b.id}`, undefined, "DELETE"))
-            }
+            onClick={() => setDeleting(b)}
           >
             Delete
           </button>
@@ -151,6 +151,25 @@ export function StorefrontAdmin() {
           {q.data.banners.map(banner)}
           {banner()}
         </>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete ${deleting.title}?`}
+          confirm="Delete banner"
+          cancel="Keep it"
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            await api(
+              `/storefront/banners/${deleting.id}`,
+              undefined,
+              "DELETE",
+            );
+            toast.success("Banner deleted");
+            void client.invalidateQueries({ queryKey: ["storefront-admin"] });
+          }}
+        >
+          It will be removed from the homepage. This can’t be undone.
+        </ConfirmDialog>
       )}
     </>
   );

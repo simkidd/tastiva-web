@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -10,26 +11,8 @@ import { FilterTabs } from "@/components/admin/FilterTabs";
 import { input } from "@/components/ui";
 import { OrderPanel } from "./OrderPanel";
 import { OrderStatus } from "./OrderStatus";
+import { inTab, orderTabs, placed } from "./order-list";
 
-const tabs = [
-  { id: "all", label: "All" },
-  { id: "new", label: "To confirm", states: ["PENDING"] },
-  { id: "kitchen", label: "In progress", states: ["CONFIRMED", "PREPARING"] },
-  { id: "ready", label: "Ready", states: ["READY"] },
-  { id: "out", label: "Out for delivery", states: ["OUT_FOR_DELIVERY"] },
-  { id: "done", label: "Completed", states: ["COMPLETED"] },
-  { id: "cancelled", label: "Cancelled", states: ["CANCELLED"] },
-];
-const inTab = (id: string, o: AdminOrder) =>
-  tabs.find((t) => t.id === id)?.states?.includes(o.state) ?? true;
-
-const placed = (o: AdminOrder) =>
-  new Date(o.createdAt).toLocaleString("en-NG", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 const items = (o: AdminOrder) => {
   const n = o.lines.reduce((sum, l) => sum + l.qty, 0);
   return `${n} ${n === 1 ? "item" : "items"}`;
@@ -85,9 +68,10 @@ const columns: Column<AdminOrder>[] = [
 ];
 
 export function OrdersAdmin() {
+  const params = useSearchParams();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState("all");
-  const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState(params.get("tab") ?? "all");
+  const [open, setOpen] = useState(params.get("order"));
   const orders = useQuery({ queryKey: ["admin-orders"], queryFn: adminOrders });
 
   // Search first, so each tab counts what it will show.
@@ -124,8 +108,15 @@ export function OrdersAdmin() {
       <FilterTabs
         label="Filter by status"
         value={tab}
-        onChange={setTab}
-        tabs={tabs.map(({ id, label }) => ({
+        onChange={(id) => {
+          setTab(id);
+          window.history.replaceState(
+            null,
+            "",
+            id === "all" ? "/admin/orders" : `/admin/orders?tab=${id}`,
+          );
+        }}
+        tabs={orderTabs.map(({ id, label }) => ({
           id,
           label,
           count: found.filter((o) => inTab(id, o)).length,

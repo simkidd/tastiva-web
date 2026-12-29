@@ -65,16 +65,25 @@ const write = (k: Kind, rows: Row[]) =>
   localStorage.setItem(`tastiva-admin-${k}`, JSON.stringify(rows));
 export const idOf = (k: Kind, r: Row) =>
   String(r[k === "categories" ? "slug" : k === "discounts" ? "code" : "id"]);
-export const listRows = async (k: Kind, q = ""): Promise<Row[]> =>
+/** `team` leaves customers out of the staff list. */
+export const listRows = async (
+  k: Kind,
+  q = "",
+  team = false,
+): Promise<Row[]> =>
   API_URL
     ? (
         await api<Row[]>(
           k === "staff"
-            ? `/users?limit=50&q=${encodeURIComponent(q)}`
+            ? `/users?limit=100&staff=${team ? 1 : ""}&q=${encodeURIComponent(q)}`
             : paths[k],
         )
       ).data
-    : read(k).filter((r) => k !== "staff" || String(r.email).includes(q));
+    : read(k).filter(
+        (r) =>
+          k !== "staff" ||
+          (String(r.email).includes(q) && (!team || r.role !== "CUSTOMER")),
+      );
 export async function updateRow(k: Kind, id: string, changes: Row) {
   if (API_URL) {
     await api(

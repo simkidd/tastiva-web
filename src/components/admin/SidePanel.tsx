@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 /** Details that slide in from the right, over the list. Render it only while it should be open. */
@@ -19,15 +19,23 @@ export function SidePanel({
   const panel = useRef<HTMLDialogElement>(null);
   const id = useId();
 
-  useEffect(() => {
-    if (!panel.current?.open) panel.current?.showModal();
+  useLayoutEffect(() => {
+    const dialog = panel.current;
+    if (!dialog?.open) dialog?.showModal();
+    // React's autoFocus runs before the panel opens, which then moves focus to Close.
+    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    // Closing before removal sends keyboard focus back to the row that opened it.
+    return () => dialog?.close();
   }, []);
 
   return (
     <dialog
       ref={panel}
       aria-labelledby={id}
-      onClose={onClose}
+      // React also passes up the close of a confirmation opened inside the panel.
+      onClose={(e) =>
+        e.target === e.currentTarget && !e.currentTarget.open && onClose()
+      }
       onClick={(e) => e.target === panel.current && panel.current.close()}
       className="m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-white p-0 text-cocoa shadow-xl transition-transform duration-200 backdrop:bg-cocoa/50 motion-reduce:transition-none sm:max-w-md starting:translate-x-full"
     >

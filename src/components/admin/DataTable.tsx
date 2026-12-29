@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 
 export type Column<T> = {
   key: string;
@@ -12,12 +13,47 @@ export type Column<T> = {
 };
 
 const PAGE = 20;
+const target =
+  "block cursor-pointer text-left font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-grape";
 const pageButton =
   "grid size-9 cursor-pointer place-items-center rounded-lg border border-cocoa/15 hover:bg-stone disabled:pointer-events-none disabled:opacity-40";
 
+const action =
+  "grid size-9 cursor-pointer place-items-center rounded-lg border border-cocoa/15 bg-white text-cocoa/80 hover:border-cocoa hover:text-cocoa";
+
+/** An icon button for a row. `label` should name the row too, such as "Edit Zobo cooler". */
+export function RowAction({
+  label,
+  icon: Icon,
+  href,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const inside = <Icon className="size-4" aria-hidden />;
+  return href ? (
+    <Link href={href} aria-label={label} title={label} className={action}>
+      {inside}
+    </Link>
+  ) : (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={action}
+    >
+      {inside}
+    </button>
+  );
+}
+
 /**
  * A list as a table on wide screens and stacked rows on phones. The first column names the row;
- * when `onOpen` is given, a click anywhere on the row opens it.
+ * with `onOpen` or `href`, a click anywhere on the row opens it.
  * Give it a `key` made from the active filters so a new filter starts on page one.
  */
 export function DataTable<T>({
@@ -27,6 +63,8 @@ export function DataTable<T>({
   rowKey,
   mobile,
   onOpen,
+  href,
+  actions,
   selected,
   pending,
   error,
@@ -38,7 +76,12 @@ export function DataTable<T>({
   rowKey: (row: T) => string;
   /** What a phone shows under the first column. */
   mobile: (row: T) => React.ReactNode;
+  /** Opens the row over the list, such as in a side panel. */
   onOpen?: (row: T) => void;
+  /** Opens the row on its own page. */
+  href?: (row: T) => string;
+  /** Buttons at the end of each row, usually made with `RowAction`. */
+  actions?: (row: T) => React.ReactNode;
   selected?: string | null;
   pending?: boolean;
   error?: Error | null;
@@ -77,24 +120,28 @@ export function DataTable<T>({
       </p>
     );
 
-  // The button stretches over its whole row, so the row is one target for mouse and keyboard.
+  // The button or link stretches over its whole row, so the row is one target for mouse and keyboard.
   const name = (row: T) =>
     onOpen ? (
       <button
         type="button"
         aria-haspopup="dialog"
         onClick={() => onOpen(row)}
-        className="cursor-pointer text-left font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-grape"
+        className={target}
       >
         {columns[0].cell(row)}
       </button>
+    ) : href ? (
+      <Link href={href(row)} className={target}>
+        {columns[0].cell(row)}
+      </Link>
     ) : (
       <span className="font-bold">{columns[0].cell(row)}</span>
     );
   const tint = (row: T) =>
     selected === rowKey(row)
       ? "bg-stone"
-      : onOpen
+      : onOpen || href
         ? "transition-colors hover:bg-stone/70"
         : "";
 
@@ -113,6 +160,11 @@ export function DataTable<T>({
                 {c.header}
               </th>
             ))}
+            {actions && (
+              <th scope="col" className="px-4 py-3 text-right font-bold">
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -129,6 +181,14 @@ export function DataTable<T>({
                   {i ? c.cell(row) : name(row)}
                 </td>
               ))}
+              {actions && (
+                <td className="px-4 py-3.5">
+                  {/* Above the stretched row link, so these get their own clicks. */}
+                  <div className="relative z-10 ml-auto flex w-fit gap-1.5">
+                    {actions(row)}
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -140,7 +200,14 @@ export function DataTable<T>({
             key={rowKey(row)}
             className={`relative space-y-1.5 border-b border-cocoa/10 p-4 last:border-0 ${tint(row)}`}
           >
-            {name(row)}
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">{name(row)}</div>
+              {actions && (
+                <div className="relative z-10 flex shrink-0 gap-1.5">
+                  {actions(row)}
+                </div>
+              )}
+            </div>
             {mobile(row)}
           </li>
         ))}

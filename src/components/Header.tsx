@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -64,7 +65,7 @@ export function Header() {
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="shrink-0 transition-opacity hover:opacity-85">
-          <img src="/logo.svg" alt="Tastiva home" className="w-28 sm:w-32 lg:w-36" />
+          <Image src="/logo.svg" alt="Tastiva home" width={1000} height={508} priority className="h-auto w-28 sm:w-32 lg:w-36" />
         </Link>
 
         <Suspense fallback={<div className="hidden h-9 lg:block" />}>

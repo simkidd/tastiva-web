@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { categories } from "@/lib/catalog";
 
@@ -64,7 +65,7 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="space-y-4">
             <Link href="/" className="inline-block">
-              <img src="/logo-light.svg" alt="Tastiva" className="w-36 sm:w-44" />
+              <Image src="/logo-light.svg" alt="Tastiva" width={1000} height={508} className="h-auto w-36 sm:w-44" />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-white/75">
               Fresh produce, hot meals, chilled sips, warm bakes and sweet treats — all in one stop.

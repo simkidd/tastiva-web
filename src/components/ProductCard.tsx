@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import { categories, type Product } from "@/lib/catalog";
@@ -12,17 +13,21 @@ export function Photo({ p, className = "" }: { p: Product; className?: string })
 
   return primary ? (
     <div className={`relative overflow-hidden ${className}`} style={{ background: tint }}>
-      <img
+      <Image
         src={primary}
         alt={p.name}
-        className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-0"
+        fill
+        sizes="(max-width:768px) 50vw, 25vw"
+        className="object-cover transition-opacity duration-300 group-hover:opacity-0"
       />
       {secondary && (
-        <img
+        <Image
           src={secondary}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          fill
+          sizes="(max-width:768px) 50vw, 25vw"
+          className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
       )}
     </div>

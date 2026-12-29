@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -109,9 +110,9 @@ export function CartDrawer({ bagCount }: { bagCount: number }) {
                         key={l.key}
                         className="flex gap-3.5 rounded-2xl border border-cocoa/10 bg-white p-3.5 shadow-2xs"
                       >
-                        <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-stone">
+                        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-stone">
                           {img ? (
-                            <img src={img} alt={l.name} className="h-full w-full object-cover" />
+                            <Image src={img} alt={l.name} fill sizes="80px" className="object-cover" />
                           ) : (
                             <div className="grid h-full place-items-center bg-mango/30 font-display text-lg text-cocoa">
                               {l.name.slice(0, 1)}

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
@@ -50,7 +51,7 @@ export function Menu({ bagCount }: { bagCount: number }) {
       >
         <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 py-4">
           <Link href="/" onClick={closeMenu} className="pointer-events-auto">
-            <img src="/logo-light.svg" alt="Tastiva" className="w-28" />
+            <Image src="/logo-light.svg" alt="Tastiva" width={1000} height={508} className="h-auto w-28" />
           </Link>
           <button
             type="button"

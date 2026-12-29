@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { categories, type Product } from "@/lib/catalog";
 
@@ -22,11 +23,14 @@ export function ProductGallery({ p }: { p: Product }) {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl" style={{ background: tint }}>
-        <img
+      <div className="relative aspect-square overflow-hidden rounded-2xl" style={{ background: tint }}>
+        <Image
           src={imgs[active]}
           alt={p.name}
-          className="aspect-square w-full object-cover transition-all duration-200"
+          fill
+          priority
+          sizes="(max-width:768px) 100vw, 50vw"
+          className="object-cover transition-all duration-200"
         />
       </div>
       {imgs.length > 1 && (
@@ -37,11 +41,11 @@ export function ProductGallery({ p }: { p: Product }) {
               type="button"
               onClick={() => setActive(i)}
               aria-label={`View photo ${i + 1} of ${p.name}`}
-              className={`overflow-hidden rounded-xl border-2 transition-all cursor-pointer ${
+              className={`relative size-16 overflow-hidden rounded-xl border-2 transition-all cursor-pointer sm:size-20 ${
                 active === i ? "border-pink ring-2 ring-pink/25" : "border-cocoa/10 opacity-70 hover:opacity-100"
               }`}
             >
-              <img src={src} alt="" className="size-16 object-cover sm:size-20" />
+              <Image src={src} alt="" fill sizes="80px" className="object-cover" />
             </button>
           ))}
         </div>

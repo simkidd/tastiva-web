@@ -1,0 +1,277 @@
+// Admin data adapter. Without NEXT_PUBLIC_API_URL it serves DEVELOPMENT SAMPLE DATA kept in this browser.
+import { api, API_URL } from "./api";
+import { signIn } from "./auth";
+import { listProducts, type Product } from "./catalog";
+import type { Order } from "./orders";
+const all = [
+  "orders",
+  "products",
+  "categories",
+  "inventory",
+  "delivery",
+  "discounts",
+  "staff",
+  "reports",
+  "customers",
+  "storefront",
+];
+export const roles = {
+  SUPER_ADMIN: [...all, "audit"],
+  BUSINESS_ADMIN: all,
+  STORE_MANAGER: ["orders", "products", "categories", "inventory", "reports"],
+  ORDER_MANAGER: ["orders"],
+  INVENTORY_MANAGER: ["inventory"],
+  CUSTOMER_SUPPORT: ["customers"],
+} as Record<string, string[]>;
+export type AdminOrder = Order & {
+  state: string;
+  paid?: boolean;
+  subtotal?: number;
+  discount?: number;
+  fee?: number;
+};
+export type AdminProduct = Product & { stock?: number };
+export const nextStates: Record<string, string[]> = {
+  PENDING: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["PREPARING", "CANCELLED"],
+  PREPARING: ["READY", "CANCELLED"],
+  READY: ["OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED"],
+  OUT_FOR_DELIVERY: ["COMPLETED", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+const get = <T>(k: string, d: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? "") as T;
+  } catch {
+    return d;
+  }
+};
+const put = (k: string, v: unknown) =>
+  localStorage.setItem(k, JSON.stringify(v));
+const marker = (on: boolean) => {
+  document.cookie = `tastiva_admin=${on ? 1 : ""}; path=/; SameSite=Lax; max-age=${on ? 86400 : 0}`;
+};
+export async function adminLogin(email: string, password: string) {
+  await signIn({ email, password });
+  const role = API_URL
+    ? (await api<{ role: string }>("/auth/me")).data.role
+    : "SUPER_ADMIN";
+  if (!roles[role]) {
+    if (API_URL) await api("/auth/logout", {});
+    throw new Error("This account has no admin access");
+  }
+  marker(true);
+}
+export const adminMe = async () =>
+  API_URL
+    ? (await api<{ name: string; email: string; role: string }>("/auth/me"))
+        .data
+    : { name: "Preview", email: "preview@tastiva.test", role: "SUPER_ADMIN" };
+export async function adminLogout() {
+  marker(false);
+  if (API_URL) await api("/auth/logout", {});
+}
+const sample: AdminOrder[] = [
+  ["TST-SAMPLE01", "Sample Customer A", "PENDING", 9800],
+  ["TST-SAMPLE02", "Sample Customer B", "PREPARING", 5300],
+  ["TST-SAMPLE03", "Sample Customer C", "COMPLETED", 16000],
+].map(([number, name, state, total]) => ({
+  number: String(number),
+  createdAt: new Date().toISOString(),
+  state: String(state),
+  status: 0,
+  total: Number(total),
+  customer: {
+    name: String(name),
+    phone: "08000000000",
+    email: "sample@example.com",
+    delivery: "pickup",
+    address: "",
+    city: "",
+    note: "",
+  },
+  lines: [
+    {
+      key: "a",
+      slug: "jollof-chicken",
+      name: "Jollof and chicken",
+      options: "",
+      unitPrice: Number(total),
+      qty: 1,
+    },
+  ],
+}));
+export async function adminOrders(): Promise<AdminOrder[]> {
+  if (API_URL) return (await api<AdminOrder[]>("/admin/orders")).data;
+  const states = get<Record<string, string>>("tastiva-admin-states", {});
+  return [
+    ...get<Order[]>("tastiva-orders", []).map((o) => ({
+      ...o,
+      state: "PENDING",
+    })),
+    ...sample,
+  ].map((o) => ({ ...o, state: states[o.number] ?? o.state }));
+}
+export async function setOrderState(number: string, status: string) {
+  if (API_URL) {
+    await api(`/orders/${number}/status`, { status }, "PATCH");
+    return;
+  }
+  put("tastiva-admin-states", {
+    ...get<object>("tastiva-admin-states", {}),
+    [number]: status,
+  });
+}
+export async function adminProducts(): Promise<AdminProduct[]> {
+  if (API_URL) return listProducts();
+  const edits = get<Record<string, AdminProduct | null>>(
+    "tastiva-admin-products",
+    {},
+  );
+  const base = await listProducts();
+  const added = Object.values(edits).filter(
+    (p): p is AdminProduct => !!p && !base.some((b) => b.slug === p.slug),
+  );
+  return [...added, ...base]
+    .filter((p) => edits[p.slug] !== null)
+    .map((p) => ({ ...p, ...edits[p.slug] }));
+}
+const edit = (slug: string, v: AdminProduct | null) =>
+  put("tastiva-admin-products", {
+    ...get<object>("tastiva-admin-products", {}),
+    [slug]: v,
+  });
+export type ProductInput = {
+  name: string;
+  sku: string;
+  category: Product["category"];
+  price: number;
+  description: string;
+  available: boolean;
+};
+export async function saveProduct(
+  input: ProductInput,
+  existing?: AdminProduct,
+) {
+  const { sku, ...rest } = input;
+  if (existing) {
+    if (API_URL) {
+      await api(`/products/${existing.slug}`, sku ? input : rest, "PATCH");
+      return;
+    }
+    edit(existing.slug, { ...existing, ...rest });
+    return;
+  }
+  const slug = input.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (API_URL) {
+    await api("/products", { ...input, slug });
+    return;
+  }
+  if ((await adminProducts()).some((p) => p.slug === slug))
+    throw new Error("A product with that name exists");
+  edit(slug, { ...rest, slug, sizes: [], addOns: [] });
+}
+export async function archiveProduct(slug: string) {
+  if (API_URL) await api(`/products/${slug}`, undefined, "DELETE");
+  else edit(slug, null);
+}
+export async function setStock(p: AdminProduct, stock: number, reason: string) {
+  if (API_URL) await api(`/inventory/${p.slug}`, { stock, reason }, "PUT");
+  else edit(p.slug, { ...p, stock });
+}
+export const lowStock = async () =>
+  API_URL
+    ? (
+        await api<{ slug: string; name: string; stock: number }[]>(
+          "/inventory/low",
+        )
+      ).data
+    : (await adminProducts()).filter(
+        (p) => p.stock !== undefined && p.stock <= 5,
+      );
+export type OptionRow = {
+  kind: "SIZE" | "ADDON";
+  code: string;
+  label: string;
+  priceDelta: number;
+};
+export async function saveOptions(p: AdminProduct, options: OptionRow[]) {
+  if (API_URL) {
+    await api(`/products/${p.slug}/options`, { options }, "PUT");
+    return;
+  }
+  const pick = (kind: string) =>
+    options
+      .filter((o) => o.kind === kind)
+      .map((o) => ({ id: o.code, label: o.label, priceDelta: o.priceDelta }));
+  edit(p.slug, { ...p, sizes: pick("SIZE"), addOns: pick("ADDON") });
+}
+export async function uploadImage(
+  p: AdminProduct,
+  file: File,
+): Promise<string> {
+  if (!API_URL) throw new Error("Connect the API to upload images");
+  if (file.size > 5 * 1024 * 1024)
+    throw new Error("Choose an image under 5 MB");
+  const { data } = await api<{ url: string; fields: Record<string, string> }>(
+    "/uploads/sign",
+    {},
+  );
+  const form = new FormData();
+  Object.entries(data.fields).forEach(([k, v]) => form.append(k, v));
+  form.append("file", file);
+  const res = await fetch(data.url, { method: "POST", body: form });
+  if (!res.ok) throw new Error("The upload failed");
+  const image = ((await res.json()) as { secure_url: string }).secure_url;
+  await api(`/products/${p.slug}`, { image }, "PATCH");
+  return image;
+}
+export type SalesDay = { date: string; orders: number; sales: number };
+export async function salesReport(
+  from: string,
+  to: string,
+): Promise<SalesDay[]> {
+  if (API_URL)
+    return (await api<SalesDay[]>(`/reports/sales?from=${from}&to=${to}`)).data;
+  const done = (await adminOrders()).filter(
+    (o) =>
+      o.state === "COMPLETED" &&
+      o.createdAt.slice(0, 10) >= from &&
+      o.createdAt.slice(0, 10) <= to,
+  );
+  return [...new Set(done.map((o) => o.createdAt.slice(0, 10)))]
+    .sort()
+    .map((date) => {
+      const day = done.filter((o) => o.createdAt.startsWith(date));
+      return {
+        date,
+        orders: day.length,
+        sales: day.reduce((n, o) => n + o.total, 0),
+      };
+    });
+}
+export type Customer = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  orders: number;
+};
+export const customers = async (q: string): Promise<Customer[]> =>
+  API_URL
+    ? (await api<Customer[]>(`/customers?q=${encodeURIComponent(q)}`)).data
+    : [
+        {
+          id: "sample",
+          name: "Sample Customer",
+          email: "sample@example.com",
+          createdAt: new Date().toISOString(),
+          orders: 3,
+        },
+      ].filter((c) =>
+        `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase()),
+      );

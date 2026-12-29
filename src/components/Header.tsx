@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useCart, useCartReady } from "@/stores/cart.store";
 import { categories } from "@/lib/catalog";
+import { getStorefront } from "@/lib/storefront";
 import { Menu } from "./Menu";
 import { SearchModal } from "./SearchModal";
 import { CartDrawer } from "./CartDrawer";
@@ -56,11 +58,13 @@ export function Header() {
   const ready = useCartReady();
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.qty, 0));
   const bagCount = ready ? count : 0;
+  const storefront = useQuery({ queryKey: ["storefront"], queryFn: getStorefront, staleTime: 5 * 60_000 });
 
   return (
     <header className="sticky top-0 z-40 border-b border-cocoa/10 bg-white/95 backdrop-blur-md">
       <div className="bg-cocoa px-4 py-1.5 text-center text-xs font-medium text-white/90">
-        Fresh produce, hot meals &amp; chilled sips · Same-day Lagos delivery &amp; pickup
+        {/* The blank space holds the bar's height while the text loads. */}
+        {storefront.data?.settings.announcement ?? "\u00a0"}
       </div>
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">

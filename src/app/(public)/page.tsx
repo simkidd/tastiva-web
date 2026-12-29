@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { categories, listProducts } from "@/lib/catalog";
+import { API_URL } from "@/lib/api";
 import { naira } from "@/lib/pricing";
+import { getStorefront } from "@/lib/storefront";
 import { Craving } from "@/components/Craving";
 import { Grid } from "@/components/ProductCard";
 import { Shot } from "@/components/Shot";
@@ -30,6 +33,13 @@ const parties = [
   ["game", "Game night", 30000, "Serves 6", "bg-mango text-cocoa"],
   ["birthday", "Birthday box", 38000, "Serves 8", "bg-[#FF9DC2] text-cocoa"],
 ] as const;
+
+const bannerTones = [
+  "bg-mango text-cocoa",
+  "bg-grape text-white",
+  "bg-[#DDF0C8] text-cocoa",
+  "bg-cocoa text-white",
+];
 
 function Section({
   title,
@@ -83,7 +93,12 @@ function Banner({
 }
 
 export default async function Home() {
-  const items = await listProducts();
+  // With an API, build the page per visit so staff changes show straight away.
+  if (API_URL) await connection();
+  const [items, { banners }] = await Promise.all([
+    listProducts(),
+    getStorefront(),
+  ]);
   return (
     <>
       <div className="relative">
@@ -141,6 +156,23 @@ export default async function Home() {
           className="absolute inset-x-0 -bottom-5 sm:-bottom-7"
         />
       </section>
+
+      {banners.length > 0 && (
+        <section aria-label="Offers" className="px-4 pt-14">
+          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
+            {banners.map((b, i) => (
+              <Link
+                key={b.id}
+                href={b.link}
+                className={`rounded-3xl p-6 shadow-xs transition-transform hover:-translate-y-1 last:odd:md:col-span-2 sm:p-8 ${bannerTones[i % bannerTones.length]}`}
+              >
+                <h2 className="text-4xl break-words md:text-5xl">{b.title}</h2>
+                {b.text && <p className="mt-2 break-words">{b.text}</p>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Section title="Pick your craving">
         <Craving items={items} />

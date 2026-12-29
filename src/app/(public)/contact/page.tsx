@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { card, PageHead } from "@/components/ui";
+import { API_URL } from "@/lib/api";
+import { getStorefront } from "@/lib/storefront";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = { title: "Contact" };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  if (API_URL) await connection();
+  const { phone, email, address, hours } = (await getStorefront()).settings;
+
   return (
     <>
       <PageHead
@@ -30,8 +36,8 @@ export default function ContactPage() {
                 </span>
                 <div>
                   <p className="text-xs font-bold text-cocoa/55 uppercase">Phone</p>
-                  <a href="tel:+2348008278482" className="font-bold hover:text-pink">
-                    +234 800 827 8482
+                  <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="font-bold hover:text-pink">
+                    {phone}
                   </a>
                 </div>
               </div>
@@ -45,8 +51,8 @@ export default function ContactPage() {
                 </span>
                 <div>
                   <p className="text-xs font-bold text-cocoa/55 uppercase">Email</p>
-                  <a href="mailto:hello@tastiva.ng" className="font-bold hover:text-pink">
-                    hello@tastiva.ng
+                  <a href={`mailto:${email}`} className="font-bold break-all hover:text-pink">
+                    {email}
                   </a>
                 </div>
               </div>
@@ -60,7 +66,7 @@ export default function ContactPage() {
                 </span>
                 <div>
                   <p className="text-xs font-bold text-cocoa/55 uppercase">Kitchen &amp; Counter</p>
-                  <p className="font-semibold">14 Admiralty Way, Lekki Phase 1, Lagos</p>
+                  <p className="font-semibold">{address}</p>
                 </div>
               </div>
 
@@ -73,7 +79,7 @@ export default function ContactPage() {
                 </span>
                 <div>
                   <p className="text-xs font-bold text-cocoa/55 uppercase">Opening hours</p>
-                  <p className="font-semibold">Mon – Sun · 8:00 AM – 9:00 PM</p>
+                  <p className="font-semibold">{hours}</p>
                 </div>
               </div>
             </div>

@@ -1,0 +1,179 @@
+"use client";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+export type Column<T> = {
+  key: string;
+  header: string;
+  cell: (row: T) => React.ReactNode;
+  align?: "right";
+  /** Extra classes for the cell and its heading, such as "max-lg:hidden". */
+  className?: string;
+};
+
+const PAGE = 20;
+const pageButton =
+  "grid size-9 cursor-pointer place-items-center rounded-lg border border-cocoa/15 hover:bg-stone disabled:pointer-events-none disabled:opacity-40";
+
+/**
+ * A list as a table on wide screens and stacked rows on phones. The first column names the row;
+ * when `onOpen` is given, a click anywhere on the row opens it.
+ * Give it a `key` made from the active filters so a new filter starts on page one.
+ */
+export function DataTable<T>({
+  label,
+  rows,
+  columns,
+  rowKey,
+  mobile,
+  onOpen,
+  selected,
+  pending,
+  error,
+  empty,
+}: {
+  label: string;
+  rows: T[];
+  columns: Column<T>[];
+  rowKey: (row: T) => string;
+  /** What a phone shows under the first column. */
+  mobile: (row: T) => React.ReactNode;
+  onOpen?: (row: T) => void;
+  selected?: string | null;
+  pending?: boolean;
+  error?: Error | null;
+  empty: string;
+}) {
+  const [page, setPage] = useState(0);
+  const last = Math.max(0, Math.ceil(rows.length / PAGE) - 1);
+  const current = Math.min(page, last);
+  const shown = rows.slice(current * PAGE, (current + 1) * PAGE);
+  const frame =
+    "overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-xs";
+
+  if (pending)
+    return (
+      <div role="status" aria-label={`Loading ${label}`} className={frame}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <div
+            key={i}
+            className="flex animate-pulse gap-6 border-b border-cocoa/10 p-4 last:border-0"
+          >
+            <div className="h-5 w-32 rounded-md bg-cocoa/10" />
+            <div className="h-5 flex-1 rounded-md bg-cocoa/5" />
+            <div className="h-5 w-20 rounded-md bg-cocoa/10" />
+          </div>
+        ))}
+      </div>
+    );
+
+  if (error || !rows.length)
+    return (
+      <p
+        role={error ? "alert" : "status"}
+        className={`${frame} px-5 py-14 text-center text-sm font-bold ${error ? "text-pink" : "text-cocoa/65"}`}
+      >
+        {error?.message ?? empty}
+      </p>
+    );
+
+  // The button stretches over its whole row, so the row is one target for mouse and keyboard.
+  const name = (row: T) =>
+    onOpen ? (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => onOpen(row)}
+        className="cursor-pointer text-left font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-grape"
+      >
+        {columns[0].cell(row)}
+      </button>
+    ) : (
+      <span className="font-bold">{columns[0].cell(row)}</span>
+    );
+  const tint = (row: T) =>
+    selected === rowKey(row)
+      ? "bg-stone"
+      : onOpen
+        ? "transition-colors hover:bg-stone/70"
+        : "";
+
+  return (
+    <div className={frame}>
+      <table className="w-full text-sm max-md:hidden">
+        <caption className="sr-only">{label}</caption>
+        <thead>
+          <tr className="border-b border-cocoa/10 text-left text-xs text-cocoa/65">
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                className={`px-4 py-3 font-bold whitespace-nowrap ${c.align === "right" ? "text-right" : ""} ${c.className ?? ""}`}
+              >
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((row) => (
+            <tr
+              key={rowKey(row)}
+              className={`relative border-b border-cocoa/10 last:border-0 ${tint(row)}`}
+            >
+              {columns.map((c, i) => (
+                <td
+                  key={c.key}
+                  className={`px-4 py-3.5 ${c.align === "right" ? "text-right" : ""} ${c.className ?? ""}`}
+                >
+                  {i ? c.cell(row) : name(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <ul aria-label={label} className="text-sm md:hidden">
+        {shown.map((row) => (
+          <li
+            key={rowKey(row)}
+            className={`relative space-y-1.5 border-b border-cocoa/10 p-4 last:border-0 ${tint(row)}`}
+          >
+            {name(row)}
+            {mobile(row)}
+          </li>
+        ))}
+      </ul>
+
+      {last > 0 && (
+        <div className="flex items-center justify-between gap-3 border-t border-cocoa/10 px-4 py-3 text-sm">
+          <p role="status" className="text-cocoa/70">
+            {current * PAGE + 1}–{current * PAGE + shown.length} of{" "}
+            {rows.length}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={!current}
+              onClick={() => setPage(current - 1)}
+              className={pageButton}
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={current === last}
+              onClick={() => setPage(current + 1)}
+              className={pageButton}
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

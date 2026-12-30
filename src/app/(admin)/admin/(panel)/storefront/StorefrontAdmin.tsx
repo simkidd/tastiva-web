@@ -21,12 +21,31 @@ import { Pill } from "@/components/admin/Pill";
 import { card, input } from "@/components/ui";
 import { BannerPanel } from "./BannerPanel";
 
-const details: { name: keyof Settings; label: string; max: number }[] = [
+const details: {
+  name: keyof Settings;
+  label: string;
+  max: number;
+  props?: React.InputHTMLAttributes<HTMLInputElement>;
+}[] = [
   { name: "announcement", label: "Announcement bar", max: 160 },
   { name: "phone", label: "Phone", max: 30 },
-  { name: "email", label: "Email", max: 120 },
-  { name: "address", label: "Address", max: 200 },
+  {
+    name: "whatsapp",
+    label: "WhatsApp number",
+    max: 30,
+    props: {
+      type: "tel",
+      pattern: "\\s*\\+?[\\d \\(\\)\\-]{7,30}\\s*",
+      title: "Use digits only, such as 0801 234 5678",
+    },
+  },
+  {
+    name: "email",
+    label: "Email (fill this in to get new-order alerts)",
+    max: 120,
+  },
   { name: "hours", label: "Opening hours", max: 120 },
+  { name: "address", label: "Address", max: 200 },
 ];
 
 const shown = (b: Banner) => (
@@ -109,13 +128,14 @@ export function StorefrontAdmin() {
                 <input
                   name={d.name}
                   maxLength={d.max}
+                  {...d.props}
                   defaultValue={q.data.settings[d.name]}
                   placeholder={standardDetails[d.name]}
                   className={input}
                 />
               </label>
             ))}
-            <div className="flex items-end justify-end max-md:mt-1">
+            <div className="flex justify-end md:col-span-2">
               <button
                 disabled={save.isPending}
                 className="btn min-h-12 bg-pink text-white hover:bg-pink/90"

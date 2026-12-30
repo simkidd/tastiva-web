@@ -1,7 +1,7 @@
 // Settings adapter. Without an API it keeps DEVELOPMENT SAMPLE DATA in this browser.
 import { api, API_URL, type Meta } from "./api";
 import { pageOf } from "./page-of";
-export type Row = Record<string, string | number | boolean>;
+export type Row = Record<string, string | number | boolean | null>;
 export type Kind = "categories" | "delivery" | "discounts" | "staff";
 const samples: Record<Kind, Row[]> = {
   categories: ["fresh", "meals", "sips", "bakes", "treats"].map(
@@ -17,6 +17,7 @@ const samples: Record<Kind, Row[]> = {
       id: "standard",
       label: "Standard delivery",
       fee: 1500,
+      freeFrom: 15000,
       eta: "Same day",
       active: true,
     },

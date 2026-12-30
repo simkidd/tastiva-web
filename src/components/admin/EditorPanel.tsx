@@ -19,9 +19,19 @@ import { SidePanel } from "./SidePanel";
 type Field = {
   name: string;
   label: string;
-  type: "text" | "number" | "checkbox";
+  type: "text" | "number" | "checkbox" | "date";
+  /** Can be left empty, which is stored as null. */
+  optional?: boolean;
   help?: string;
   props?: React.InputHTMLAttributes<HTMLInputElement>;
+};
+
+const lastDay: Field = {
+  name: "lastDay",
+  label: "Last day, optional",
+  type: "date",
+  optional: true,
+  help: "The code works until the end of this day. Leave it empty for no end date.",
 };
 
 const fields: Record<Exclude<Kind, "staff"> | "newDiscount", Field[]> = {
@@ -55,6 +65,14 @@ const fields: Record<Exclude<Kind, "staff"> | "newDiscount", Field[]> = {
       props: { min: 0 },
     },
     {
+      name: "freeFrom",
+      label: "Free delivery from (₦), optional",
+      type: "number",
+      optional: true,
+      help: "Orders of this amount or more, after any discount, pay no fee. Leave it empty to always charge the fee.",
+      props: { min: 1 },
+    },
+    {
       name: "eta",
       label: "Time estimate",
       type: "text",
@@ -68,7 +86,10 @@ const fields: Record<Exclude<Kind, "staff"> | "newDiscount", Field[]> = {
       name: "active",
       label: "Customers can use this code",
       type: "checkbox",
-      help: "The other details are fixed. To change them, switch this code off and add a new one.",
+    },
+    {
+      ...lastDay,
+      help: `${lastDay.help} The other details are fixed. To change them, switch this code off and add a new one.`,
     },
   ],
   newDiscount: [
@@ -105,6 +126,7 @@ const fields: Record<Exclude<Kind, "staff"> | "newDiscount", Field[]> = {
       help: "The code stops working after this many orders.",
       props: { min: 1 },
     },
+    lastDay,
   ],
 };
 
@@ -130,9 +152,11 @@ const read = (form: HTMLFormElement, list: Field[]): Row => {
       x.name,
       x.type === "checkbox"
         ? f.has(x.name)
-        : x.type === "number"
-          ? Number(f.get(x.name))
-          : String(f.get(x.name)).trim(),
+        : x.optional && !f.get(x.name)
+          ? null
+          : x.type === "number"
+            ? Number(f.get(x.name))
+            : String(f.get(x.name)).trim(),
     ]),
   );
 };
@@ -170,8 +194,8 @@ function Inputs({ list, row }: { list: Field[]; row?: Row }) {
             {...shared}
             {...f.props}
             type={f.type}
-            required
-            defaultValue={row ? String(row[f.name]) : ""}
+            required={!f.optional}
+            defaultValue={String(row?.[f.name] ?? "")}
             className={input}
           />
         </label>

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { card, PageHead } from "@/components/ui";
 import { API_URL } from "@/lib/api";
-import { getStorefront } from "@/lib/storefront";
+import { getStorefront, whatsappLink } from "@/lib/storefront";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = { title: "Contact" };
 
 export default async function ContactPage() {
   if (API_URL) await connection();
-  const { phone, email, address, hours } = (await getStorefront()).settings;
+  const { phone, whatsapp, email, address, hours } = (await getStorefront()).settings;
 
   return (
     <>
@@ -92,7 +92,7 @@ export default async function ContactPage() {
               Need to tweak an active order or book a same-day office lunch box? Message our counter directly.
             </p>
             <a
-              href="https://wa.me/2348008278482"
+              href={whatsappLink(whatsapp)}
               target="_blank"
               rel="noreferrer"
               className="btn btn-sm mt-3 w-full bg-cocoa text-white hover:bg-cocoa/90"

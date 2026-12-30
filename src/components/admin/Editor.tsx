@@ -4,6 +4,7 @@ import { Pencil, Plus, Search } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { usePages, useSettled } from "@/hooks/usePages";
 import { idOf, listRows, type Kind, type Row } from "@/lib/admin-settings";
+import { lagosDay } from "@/lib/admin";
 import { naira } from "@/lib/pricing";
 import { input } from "@/components/ui";
 import { AdminHead } from "./AdminHead";
@@ -30,11 +31,13 @@ const date = (v: Row[string]) =>
 const minimum = (r: Row) =>
   Number(r.minimum) ? naira(Number(r.minimum)) : "None";
 const fee = (r: Row) => (Number(r.fee) ? naira(Number(r.fee)) : "Free");
+const freeFrom = (r: Row) =>
+  Number(r.fee) && r.freeFrom ? naira(Number(r.freeFrom)) : null;
 
 function CodeStatus({ row: r }: { row: Row }) {
   const text = !r.active
     ? "Off"
-    : r.expiresAt && new Date(String(r.expiresAt)) < new Date()
+    : r.lastDay && String(r.lastDay) < lagosDay(0)
       ? "Expired"
       : Number(r.used) >= Number(r.usageLimit)
         ? "Used up"
@@ -91,6 +94,13 @@ const config: Record<
         ),
       },
       {
+        key: "freeFrom",
+        header: "Free from",
+        align: "right",
+        cell: (r) => freeFrom(r) ?? <span className="text-cocoa/60">–</span>,
+        className: nums,
+      },
+      {
         key: "fee",
         header: "Fee",
         align: "right",
@@ -101,7 +111,8 @@ const config: Record<
     mobile: (r) => (
       <div className="flex items-center justify-between gap-3">
         <span className="text-cocoa/70">
-          {fee(r)} · {String(r.eta)}
+          {fee(r)}
+          {freeFrom(r) && `, free from ${freeFrom(r)}`} · {String(r.eta)}
         </span>
         <Pill on={!!r.active}>{r.active ? "Offered" : "Not offered"}</Pill>
       </div>
@@ -124,6 +135,17 @@ const config: Record<
         header: "Minimum order",
         cell: minimum,
         className: nums,
+      },
+      {
+        key: "lastDay",
+        header: "Last day",
+        cell: (r) =>
+          r.lastDay ? (
+            date(r.lastDay)
+          ) : (
+            <span className="text-cocoa/60">–</span>
+          ),
+        className: "whitespace-nowrap max-lg:hidden",
       },
       {
         key: "used",

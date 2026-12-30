@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const KEY = "tastiva-promo-seen";
+// Pages where it would interrupt someone paying or filling in a form.
+const quiet = ["/cart", "/checkout", "/contact", "/bespoke"];
 
 export function PromoPopup() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (pathname === "/cart" || pathname === "/checkout") return;
+    if (quiet.includes(pathname)) return;
     try {
       if (localStorage.getItem(KEY)) return;
     } catch {

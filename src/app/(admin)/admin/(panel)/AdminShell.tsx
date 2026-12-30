@@ -14,6 +14,7 @@ import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { adminLogout, orderCounts } from "@/lib/admin";
 import { API_URL } from "@/lib/api";
 import { listEnquiries } from "@/lib/enquiries";
+import { signInPage } from "@/lib/next-page";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { navGroups } from "@/components/admin/nav";
 import { card } from "@/components/ui";
@@ -85,6 +86,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     await adminLogout().catch(() => undefined);
     window.location.assign("/admin/login");
   };
+  const signInAgain = async () => {
+    const { pathname, search } = window.location;
+    await adminLogout().catch(() => undefined);
+    window.location.assign(signInPage(pathname + search));
+  };
 
   if (me.isPending) return <LoadingFrame />;
 
@@ -98,7 +104,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </p>
           <button
             type="button"
-            onClick={leave}
+            onClick={signInAgain}
             className="btn w-full bg-pink text-white hover:bg-pink/90"
           >
             Go to staff sign in

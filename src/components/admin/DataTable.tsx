@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { usePageSize } from "@/hooks/usePages";
+import { PAGE_SIZES, Pagination } from "./Pagination";
 
 export type Column<T> = {
   key: string;
@@ -12,11 +14,8 @@ export type Column<T> = {
   className?: string;
 };
 
-const PAGE = 20;
 const target =
   "block cursor-pointer text-left font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-grape";
-const pageButton =
-  "grid size-9 cursor-pointer place-items-center rounded-lg border border-cocoa/15 hover:bg-stone disabled:pointer-events-none disabled:opacity-40";
 
 const action =
   "grid size-9 cursor-pointer place-items-center rounded-lg border border-cocoa/15 bg-white text-cocoa/80 hover:border-cocoa hover:text-cocoa";
@@ -87,21 +86,29 @@ export function DataTable<T>({
   pending?: boolean;
   error?: Error | null;
   empty: string;
-  /** For lists the API sends one page at a time. Pages count from 1. */
+  /** For lists the API sends one page at a time, from `usePages`. */
   pager?: {
     page: number;
     size: number;
     total: number;
     onPage: (page: number) => void;
+    onSize: (size: number) => void;
   };
 }) {
-  const [local, setLocal] = useState(0);
-  const size = pager?.size ?? PAGE;
-  const total = pager?.total ?? rows.length;
-  const last = Math.max(0, Math.ceil(total / size) - 1);
-  const current = Math.min(pager ? pager.page - 1 : local, last);
-  const setPage = (n: number) => (pager ? pager.onPage(n + 1) : setLocal(n));
-  const shown = pager ? rows : rows.slice(current * size, (current + 1) * size);
+  const [localPage, setLocalPage] = useState(1);
+  const [localSize, setLocalSize] = usePageSize();
+  const paging = pager ?? {
+    page: Math.min(localPage, Math.max(1, Math.ceil(rows.length / localSize))),
+    size: localSize,
+    total: rows.length,
+    onPage: setLocalPage,
+    onSize: (n: number) => {
+      setLocalSize(n);
+      setLocalPage(1);
+    },
+  };
+  const { page, size } = paging;
+  const shown = pager ? rows : rows.slice((page - 1) * size, page * size);
   const frame =
     "overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-xs";
 
@@ -224,31 +231,9 @@ export function DataTable<T>({
         ))}
       </ul>
 
-      {last > 0 && (
-        <div className="flex items-center justify-between gap-3 border-t border-cocoa/10 px-4 py-3 text-sm">
-          <p role="status" className="text-cocoa/70">
-            {current * size + 1}–{current * size + shown.length} of {total}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              aria-label="Previous page"
-              disabled={!current}
-              onClick={() => setPage(current - 1)}
-              className={pageButton}
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              aria-label="Next page"
-              disabled={current === last}
-              onClick={() => setPage(current + 1)}
-              className={pageButton}
-            >
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-          </div>
+      {paging.total > PAGE_SIZES[0] && (
+        <div className="border-t border-cocoa/10 px-4 py-3">
+          <Pagination label={label} {...paging} />
         </div>
       )}
     </div>

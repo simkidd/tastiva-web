@@ -1,5 +1,6 @@
 // Enquiries adapter. Without NEXT_PUBLIC_API_URL messages are kept in this browser only.
 import { api, API_URL, ApiError, type Meta } from "./api";
+import { pageOf } from "./page-of";
 
 export type EnquiryInput = {
   kind: "CONTACT" | "BESPOKE";
@@ -21,7 +22,6 @@ export type Enquiry = EnquiryInput & {
 export type EnquiryTab = "new" | "handled" | "all";
 
 const KEY = "tastiva-enquiries";
-const SIZE = 20;
 const read = (): Enquiry[] => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "[]") as Enquiry[];
@@ -62,23 +62,16 @@ export async function sendEnquiry(input: EnquiryInput) {
 export async function listEnquiries(
   tab: EnquiryTab,
   page: number,
+  limit: number,
 ): Promise<{ data: Enquiry[]; meta?: Meta }> {
   if (API_URL)
     return api<Enquiry[]>(
-      `/enquiries?page=${page}${tab === "all" ? "" : `&status=${tab}`}`,
+      `/enquiries?page=${page}&limit=${limit}${tab === "all" ? "" : `&status=${tab}`}`,
     );
   const rows = read().filter(
     (e) => tab === "all" || !!e.handledAt === (tab === "handled"),
   );
-  return {
-    data: rows.slice((page - 1) * SIZE, page * SIZE),
-    meta: {
-      page,
-      limit: SIZE,
-      total: rows.length,
-      totalPages: Math.max(1, Math.ceil(rows.length / SIZE)),
-    },
-  };
+  return pageOf(rows, page, limit);
 }
 
 export async function getEnquiry(id: string): Promise<Enquiry> {

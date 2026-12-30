@@ -23,6 +23,7 @@ type Say = (
 const actions: Record<string, Say> = {
   "PATCH /orders/:number/status": (p, b) =>
     `Marked order ${p.number} as ${words(b.status)}`,
+  "POST /orders/:number/refund": (p) => `Marked order ${p.number} as refunded`,
   "POST /orders": () => "Placed an order",
   "POST /products": (_, b) => `Added the product ${b.name}`,
   "PATCH /products/:slug": (p) => `Edited the product ${p.slug}`,

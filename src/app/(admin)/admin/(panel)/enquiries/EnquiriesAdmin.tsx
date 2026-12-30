@@ -1,12 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -16,6 +11,7 @@ import {
   type Enquiry,
   type EnquiryTab,
 } from "@/lib/enquiries";
+import { usePages } from "@/hooks/usePages";
 import { AdminHead } from "@/components/admin/AdminHead";
 import {
   DataTable,
@@ -72,21 +68,19 @@ export function EnquiriesAdmin() {
   const [tab, setTab] = useState<EnquiryTab>(
     tabs.find((t) => t.id === params.get("tab"))?.id ?? "new",
   );
-  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(params.get("enquiry"));
 
-  const list = useQuery({
-    queryKey: ["enquiries", tab, page],
-    queryFn: () => listEnquiries(tab, page),
-    placeholderData: keepPreviousData,
-  });
+  const { list, rows, pager } = usePages<Enquiry>(
+    ["enquiries", tab],
+    (page, limit) => listEnquiries(tab, page, limit),
+  );
   // Loaded by itself, so a link works for an enquiry on any page or tab.
   const one = useQuery({
     queryKey: ["enquiries", "one", open],
     queryFn: () => getEnquiry(open!),
     enabled: !!open,
     retry: false,
-    placeholderData: () => list.data?.data.find((e) => e.id === open),
+    placeholderData: () => rows.find((e) => e.id === open),
   });
   const refresh = () => client.invalidateQueries({ queryKey: ["enquiries"] });
   const mark = useMutation({
@@ -109,10 +103,6 @@ export function EnquiriesAdmin() {
     );
   };
 
-  // Handling the last row of the last page leaves that page empty, so step back to one that exists.
-  const pages = list.data?.meta?.totalPages ?? 1;
-  if (!list.isPlaceholderData && page > pages) setPage(pages);
-
   return (
     <>
       <AdminHead
@@ -125,7 +115,6 @@ export function EnquiriesAdmin() {
         onChange={(id) => {
           const next = id as EnquiryTab;
           setTab(next);
-          setPage(1);
           show(next, null);
         }}
         tabs={tabs}
@@ -137,7 +126,7 @@ export function EnquiriesAdmin() {
       )}
       <DataTable
         label="Enquiries"
-        rows={list.data?.data ?? []}
+        rows={rows}
         columns={columns}
         rowKey={(e) => e.id}
         onOpen={(e) => show(tab, e.id)}
@@ -158,15 +147,7 @@ export function EnquiriesAdmin() {
             onClick={() => !mark.isPending && mark.mutate(e)}
           />
         )}
-        pager={{
-          page: list.data?.meta?.page ?? page,
-          size: list.data?.meta?.limit ?? 20,
-          total: list.data?.meta?.total ?? 0,
-          onPage: (next) => {
-            setPage(next);
-            window.scrollTo({ top: 0 });
-          },
-        }}
+        pager={pager}
         mobile={(e) => (
           <>
             <p className="line-clamp-2 break-words text-cocoa/70">

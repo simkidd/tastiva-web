@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, API_URL } from "@/lib/api";
 import { AdminHead } from "@/components/admin/AdminHead";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { usePages } from "@/hooks/usePages";
 import { SidePanel } from "@/components/admin/SidePanel";
 import { describe, facts, type Entry } from "./describe";
 
@@ -33,14 +33,14 @@ const columns: Column<Entry>[] = [
 ];
 
 export function AuditAdmin() {
-  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Entry | null>(null);
-  const logs = useQuery({
-    queryKey: ["audit", page],
-    queryFn: () => api<Entry[]>(`/audit-logs?page=${page}`),
-    enabled: !!API_URL,
-    placeholderData: keepPreviousData,
-  });
+  const { list, rows, pager } = usePages<Entry>(
+    ["audit"],
+    async (page, limit) =>
+      API_URL
+        ? api<Entry[]>(`/audit-logs?page=${page}&limit=${limit}`)
+        : { data: [] },
+  );
 
   return (
     <>
@@ -50,28 +50,19 @@ export function AuditAdmin() {
       />
       <DataTable
         label="Activity"
-        rows={logs.data?.data ?? []}
+        rows={rows}
         columns={columns}
         rowKey={(e) => e.id}
         onOpen={setOpen}
         selected={open?.id}
-        pending={logs.isLoading}
-        error={logs.data ? null : logs.error}
+        pending={list.isPending}
+        error={list.data ? null : list.error}
         empty={
           API_URL
             ? "No activity yet."
             : "Connect the API to see staff activity."
         }
-        pager={{
-          // From the loaded page, so the count never runs ahead of the rows.
-          page: logs.data?.meta?.page ?? page,
-          size: logs.data?.meta?.limit ?? 50,
-          total: logs.data?.meta?.total ?? 0,
-          onPage: (next) => {
-            setPage(next);
-            window.scrollTo({ top: 0 });
-          },
-        }}
+        pager={pager}
         mobile={(e) => (
           <p className="text-xs break-words text-cocoa/70">
             {e.actorEmail} · {when(e)}

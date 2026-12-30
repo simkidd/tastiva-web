@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Search } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
+import { usePages, useSettled } from "@/hooks/usePages";
 import { idOf, listRows, type Kind, type Row } from "@/lib/admin-settings";
 import { naira } from "@/lib/pricing";
 import { input } from "@/components/ui";
@@ -187,11 +187,12 @@ export function Editor({ kind }: { kind: Kind }) {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState("team");
   const [open, setOpen] = useState<Row | "new" | null>(null);
-  const rows = useQuery({
-    queryKey: [kind, q.trim(), scope],
-    queryFn: () => listRows(kind, q.trim(), scope === "team"),
-    placeholderData: keepPreviousData,
-  });
+  const search = useSettled(q.trim());
+  const { list, rows, pager } = usePages<Row>(
+    [kind, search, scope],
+    (page, limit) =>
+      listRows(kind, { q: search, team: scope === "team", page, limit }),
+  );
   const canEdit = kind !== "staff" || me.data?.role === "SUPER_ADMIN";
   const id = (r: Row) => idOf(kind, r);
 
@@ -237,9 +238,8 @@ export function Editor({ kind }: { kind: Kind }) {
         />
       )}
       <DataTable
-        key={`${scope} ${q}`}
         label={c.title}
-        rows={rows.data ?? []}
+        rows={rows}
         columns={[
           { key: "name", header: c.header, cell: (r) => nameOf(kind, r) },
           ...c.columns,
@@ -258,16 +258,12 @@ export function Editor({ kind }: { kind: Kind }) {
             : undefined
         }
         selected={open && open !== "new" ? id(open) : null}
-        pending={rows.isPending}
-        error={rows.data ? null : rows.error}
+        pending={list.isPending}
+        error={list.data ? null : list.error}
         empty={c.empty}
         mobile={c.mobile}
+        pager={pager}
       />
-      {kind === "staff" && rows.data?.length === 100 && (
-        <p className="text-sm text-cocoa/70">
-          Showing the newest 100 accounts. Search by email to find others.
-        </p>
-      )}
       {open && (
         <EditorPanel
           key={open === "new" ? "new" : id(open)}

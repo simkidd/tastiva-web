@@ -9,6 +9,15 @@ export const stateLabel = (s: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+/** Paid, then cancelled, and the money is not sent back yet. */
+export function RefundDue() {
+  return (
+    <span className="inline-block rounded-full bg-[#FFD0E0] px-3 py-1 text-xs font-bold whitespace-nowrap">
+      Refund due
+    </span>
+  );
+}
+
 export function OrderStatus({ state }: { state: string }) {
   return (
     <span

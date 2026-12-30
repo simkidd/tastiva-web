@@ -2,11 +2,16 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, MapPin, Phone, StickyNote, Store } from "lucide-react";
-import { nextStates, setOrderState, type AdminOrder } from "@/lib/admin";
+import {
+  markRefunded,
+  nextStates,
+  setOrderState,
+  type AdminOrder,
+} from "@/lib/admin";
 import { naira } from "@/lib/pricing";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SidePanel } from "@/components/admin/SidePanel";
-import { OrderStatus, stateLabel } from "./OrderStatus";
+import { OrderStatus, RefundDue, stateLabel } from "./OrderStatus";
 
 const heading = "font-sans text-sm font-bold normal-case tracking-normal";
 const icon = "mt-0.5 size-4 shrink-0 text-cocoa/60";
@@ -25,10 +30,16 @@ export function OrderPanel({
   onClose: () => void;
 }) {
   const [cancelling, setCancelling] = useState(false);
+  const [refunding, setRefunding] = useState(false);
   const client = useQueryClient();
   const move = useMutation({
     mutationFn: (status: string) => setOrderState(o.number, status),
     // Waits for the fresh list, so the old buttons can't be pressed twice.
+    onSettled: () => client.invalidateQueries({ queryKey: ["admin-orders"] }),
+  });
+
+  const refund = useMutation({
+    mutationFn: () => markRefunded(o.number),
     onSettled: () => client.invalidateQueries({ queryKey: ["admin-orders"] }),
   });
 
@@ -56,7 +67,7 @@ export function OrderPanel({
       onClose={onClose}
       note={`Placed ${new Date(o.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}`}
       footer={
-        (next.length > 0 || move.isError || move.isSuccess) && (
+        (next.length > 0 || o.refundDue || move.isError || move.isSuccess) && (
           <>
             {message}
             <div className="flex flex-wrap gap-2">
@@ -71,6 +82,16 @@ export function OrderPanel({
                   Mark {stateLabel(s).toLowerCase()}
                 </button>
               ))}
+              {o.refundDue && (
+                <button
+                  type="button"
+                  disabled={move.isPending || refund.isPending}
+                  onClick={() => setRefunding(true)}
+                  className="btn flex-1 bg-cocoa whitespace-nowrap text-white hover:bg-cocoa/90"
+                >
+                  Mark as refunded
+                </button>
+              )}
               {next.includes("CANCELLED") && (
                 <button
                   type="button"
@@ -101,24 +122,46 @@ export function OrderPanel({
           {o.paid && (
             <b className="mt-2 block">
               They have already paid. Cancelling here doesn’t send their money
-              back.
+              back, so the order will be listed under Refund due.
             </b>
           )}
+        </ConfirmDialog>
+      )}
+      {refunding && (
+        <ConfirmDialog
+          title={`Mark ${o.number} as refunded?`}
+          confirm="Mark as refunded"
+          cancel="Not yet"
+          onConfirm={() => refund.mutateAsync()}
+          onClose={() => setRefunding(false)}
+        >
+          Only do this once {naira(o.total)} has been sent back in Paystack.
+          This just records it, and can’t be undone.
         </ConfirmDialog>
       )}
       <div className="space-y-6 text-sm">
         <div className="flex flex-wrap items-center gap-3">
           <OrderStatus state={o.state} />
+          {o.refundDue && <RefundDue />}
           {o.paid !== undefined && (
             <span className="font-bold text-cocoa/70">
               {o.paid ? "Paid" : "Not paid"}
             </span>
           )}
         </div>
-        {o.paid && o.state === "CANCELLED" && (
-          <p className="rounded-xl bg-blush p-3 font-bold">
-            This order was paid before it was cancelled. Check that the customer
-            has been refunded.
+        {o.refundDue && (
+          <p className="rounded-xl bg-blush p-3">
+            <b className="block">{naira(o.total)} to refund</b>
+            This order was paid and then cancelled. Send the money back in
+            Paystack, then mark it here.
+          </p>
+        )}
+        {o.refundedAt && (
+          <p role="status" className="rounded-xl bg-[#DDF0C8] p-3 font-bold">
+            Refunded on{" "}
+            {new Date(o.refundedAt).toLocaleDateString("en-NG", {
+              dateStyle: "medium",
+            })}
           </p>
         )}
 

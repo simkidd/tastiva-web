@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { customers, type Customer } from "@/lib/admin";
+import { usePages, useSettled } from "@/hooks/usePages";
 import { AdminHead } from "@/components/admin/AdminHead";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { input } from "@/components/ui";
@@ -35,11 +35,11 @@ const columns: Column<Customer>[] = [
 export function CustomersAdmin() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Customer | null>(null);
-  const list = useQuery({
-    queryKey: ["customers", q.trim()],
-    queryFn: () => customers(q.trim()),
-    placeholderData: keepPreviousData,
-  });
+  const search = useSettled(q.trim());
+  const { list, rows, pager } = usePages<Customer>(
+    ["customers", search],
+    (page, limit) => customers(search, page, limit),
+  );
 
   return (
     <>
@@ -64,16 +64,16 @@ export function CustomersAdmin() {
         </div>
       </AdminHead>
       <DataTable
-        key={q}
         label="Customers"
-        rows={list.data ?? []}
+        rows={rows}
         columns={columns}
         rowKey={(c) => c.id}
         onOpen={setOpen}
         selected={open?.id}
         pending={list.isPending}
         error={list.data ? null : list.error}
-        empty={q.trim() ? "No customers match." : "No customers yet."}
+        empty={search ? "No customers match." : "No customers yet."}
+        pager={pager}
         mobile={(c) => (
           <div className="space-y-1.5">
             <p className="break-all text-cocoa/70">{c.email}</p>
@@ -86,11 +86,6 @@ export function CustomersAdmin() {
           </div>
         )}
       />
-      {list.data?.length === 100 && (
-        <p className="text-sm text-cocoa/70">
-          Showing the newest 100 customers. Search to find others.
-        </p>
-      )}
       {open && (
         <CustomerPanel
           key={open.id}

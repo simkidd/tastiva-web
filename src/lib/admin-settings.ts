@@ -1,5 +1,6 @@
 // Settings adapter. Without an API it keeps DEVELOPMENT SAMPLE DATA in this browser.
-import { api, API_URL } from "./api";
+import { api, API_URL, type Meta } from "./api";
+import { pageOf } from "./page-of";
 export type Row = Record<string, string | number | boolean>;
 export type Kind = "categories" | "delivery" | "discounts" | "staff";
 const samples: Record<Kind, Row[]> = {
@@ -65,25 +66,22 @@ const write = (k: Kind, rows: Row[]) =>
   localStorage.setItem(`tastiva-admin-${k}`, JSON.stringify(rows));
 export const idOf = (k: Kind, r: Row) =>
   String(r[k === "categories" ? "slug" : k === "discounts" ? "code" : "id"]);
-/** `team` leaves customers out of the staff list. */
-export const listRows = async (
+/** Only staff comes in pages, with `meta`. `team` leaves customers out of it. */
+export async function listRows(
   k: Kind,
-  q = "",
-  team = false,
-): Promise<Row[]> =>
-  API_URL
-    ? (
-        await api<Row[]>(
-          k === "staff"
-            ? `/users?limit=100&staff=${team ? 1 : ""}&q=${encodeURIComponent(q)}`
-            : paths[k],
-        )
-      ).data
-    : read(k).filter(
-        (r) =>
-          k !== "staff" ||
-          (String(r.email).includes(q) && (!team || r.role !== "CUSTOMER")),
-      );
+  { q = "", team = false, page = 1, limit = 20 } = {},
+): Promise<{ data: Row[]; meta?: Meta }> {
+  if (k !== "staff")
+    return { data: API_URL ? (await api<Row[]>(paths[k])).data : read(k) };
+  if (API_URL)
+    return api<Row[]>(
+      `/users?page=${page}&limit=${limit}&staff=${team ? 1 : ""}&q=${encodeURIComponent(q)}`,
+    );
+  const found = read(k).filter(
+    (r) => String(r.email).includes(q) && (!team || r.role !== "CUSTOMER"),
+  );
+  return pageOf(found, page, limit);
+}
 export async function updateRow(k: Kind, id: string, changes: Row) {
   if (API_URL) {
     await api(

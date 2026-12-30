@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
-import { adminLogout, adminOrders } from "@/lib/admin";
+import { adminLogout, orderCounts } from "@/lib/admin";
 import { API_URL } from "@/lib/api";
 import { listEnquiries } from "@/lib/enquiries";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
@@ -45,15 +45,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { me, allowed, can } = useAdminAccess();
   const menu = useRef<HTMLDialogElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const orders = useQuery({
-    queryKey: ["admin-orders"],
-    queryFn: adminOrders,
+  const counts = useQuery({
+    queryKey: ["admin-orders", "counts", ""],
+    queryFn: () => orderCounts(""),
     enabled: can("orders"),
   });
   // Shares its first key with the Enquiries page, so handling one updates the count.
   const enquiries = useQuery({
     queryKey: ["enquiries", "count"],
-    queryFn: async () => (await listEnquiries("new", 1)).meta?.total ?? 0,
+    queryFn: async () => (await listEnquiries("new", 1, 1)).meta?.total ?? 0,
     enabled: can("enquiries"),
   });
 
@@ -113,7 +113,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
   const page = group?.items.find((i) => i.section === section);
   const role = me.data.role.replaceAll("_", " ").toLowerCase();
-  const waiting = orders.data?.filter((o) => o.state === "PENDING").length ?? 0;
+  const waiting = counts.data?.statuses.PENDING ?? 0;
   const sidebar = {
     section,
     can,

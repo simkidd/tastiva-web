@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
-import { adminOrders, type Customer } from "@/lib/admin";
+import { orderPage, type Customer } from "@/lib/admin";
 import { naira } from "@/lib/pricing";
 import { SidePanel } from "@/components/admin/SidePanel";
 import { OrderStatus } from "../orders/OrderStatus";
 import { placed } from "../orders/order-list";
+
+const SHOWN = 10;
 
 export function CustomerPanel({
   customer: c,
@@ -20,13 +22,12 @@ export function CustomerPanel({
 }) {
   const { can } = useAdminAccess();
   const orders = useQuery({
-    queryKey: ["admin-orders"],
-    queryFn: adminOrders,
+    queryKey: ["admin-orders", "customer", c.id],
+    queryFn: () => orderPage({ customer: c }, 1, SHOWN),
     enabled: can("orders"),
   });
-  const theirs = orders.data?.filter(
-    (o) => o.customer.email?.toLowerCase() === c.email.toLowerCase(),
-  );
+  const theirs = orders.data?.data;
+  const total = orders.data?.meta?.total ?? 0;
 
   return (
     <SidePanel title={c.name} note={`Joined ${joined}`} onClose={onClose}>
@@ -78,8 +79,11 @@ export function CustomerPanel({
                   </ul>
                 )}
                 <p className="mt-2 text-xs text-cocoa/70">
-                  {theirs.length ? "Orders" : "No orders"} with this email among
-                  the shop’s latest 100.
+                  {total > SHOWN
+                    ? `The latest ${SHOWN} of ${total} orders placed while signed in.`
+                    : total
+                      ? "Orders placed while signed in."
+                      : "No orders placed while signed in."}
                 </p>
               </>
             )}

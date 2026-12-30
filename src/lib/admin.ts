@@ -1,8 +1,9 @@
 // Admin data adapter. Without NEXT_PUBLIC_API_URL it serves DEVELOPMENT SAMPLE DATA kept in this browser.
-import { api, API_URL } from "./api";
+import { api, API_URL, type Meta } from "./api";
 import { signIn } from "./auth";
 import { categories, listProducts, type Product } from "./catalog";
 import type { Order } from "./orders";
+import { pageOf } from "./page-of";
 const all = [
   "orders",
   "products",
@@ -37,6 +38,9 @@ export type AdminOrder = Order & {
   subtotal?: number;
   discount?: number;
   fee?: number;
+  /** Paid, then cancelled, and the money is not sent back yet. */
+  refundDue?: boolean;
+  refundedAt?: string | null;
 };
 export type AdminProduct = Product & { stock?: number };
 export const nextStates: Record<string, string[]> = {
@@ -84,12 +88,14 @@ const sample: AdminOrder[] = [
   ["TST-SAMPLE01", "Sample Customer A", "PENDING", 9800],
   ["TST-SAMPLE02", "Sample Customer B", "PREPARING", 5300],
   ["TST-SAMPLE03", "Sample Customer C", "COMPLETED", 16000],
+  ["TST-SAMPLE04", "Sample Customer D", "CANCELLED", 7200],
 ].map(([number, name, state, total]) => ({
   number: String(number),
   createdAt: new Date().toISOString(),
   state: String(state),
   status: 0,
   total: Number(total),
+  paid: state === "CANCELLED" || undefined,
   customer: {
     name: String(name),
     phone: "08000000000",
@@ -110,16 +116,97 @@ const sample: AdminOrder[] = [
     },
   ],
 }));
+/** The latest 100 orders. Use `orderPage` for a list that people page through. */
 export async function adminOrders(): Promise<AdminOrder[]> {
   if (API_URL) return (await api<AdminOrder[]>("/admin/orders")).data;
   const states = get<Record<string, string>>("tastiva-admin-states", {});
+  const refunds = get<Record<string, string>>("tastiva-admin-refunds", {});
   return [
     ...get<Order[]>("tastiva-orders", []).map((o) => ({
       ...o,
       state: "PENDING",
     })),
     ...sample,
-  ].map((o) => ({ ...o, state: states[o.number] ?? o.state }));
+  ].map((o: AdminOrder) => {
+    const state = states[o.number] ?? o.state;
+    const refundedAt = refunds[o.number] ?? null;
+    return {
+      ...o,
+      state,
+      refundedAt,
+      refundDue: !!o.paid && state === "CANCELLED" && !refundedAt,
+    };
+  });
+}
+
+export type OrderFilter = {
+  q?: string;
+  states?: string[];
+  refundDue?: boolean;
+  /** Orders this customer placed while signed in. */
+  customer?: { id: string; email: string };
+};
+const sampleOrders = async ({ q, states, refundDue, customer }: OrderFilter) =>
+  (await adminOrders()).filter(
+    (o) =>
+      `${o.number} ${o.customer.name} ${o.customer.phone}`
+        .toLowerCase()
+        .includes((q ?? "").toLowerCase()) &&
+      (!states || states.includes(o.state)) &&
+      (!refundDue || o.refundDue) &&
+      (!customer || o.customer.email === customer.email),
+  );
+export async function orderPage(
+  filter: OrderFilter,
+  page: number,
+  limit: number,
+): Promise<{ data: AdminOrder[]; meta?: Meta }> {
+  if (!API_URL) return pageOf(await sampleOrders(filter), page, limit);
+  const query = new URLSearchParams({ page: `${page}`, limit: `${limit}` });
+  if (filter.q) query.set("q", filter.q);
+  if (filter.states) query.set("status", filter.states.join());
+  if (filter.refundDue) query.set("refund", "due");
+  if (filter.customer) query.set("customerId", filter.customer.id);
+  return api<AdminOrder[]>(`/admin/orders?${query}`);
+}
+export type OrderCounts = {
+  total: number;
+  statuses: Record<string, number | undefined>;
+  refundsDue: number;
+};
+export async function orderCounts(q: string): Promise<OrderCounts> {
+  if (API_URL)
+    return (
+      await api<OrderCounts>(`/admin/orders/counts?q=${encodeURIComponent(q)}`)
+    ).data;
+  const found = await sampleOrders({ q });
+  const statuses: Record<string, number> = {};
+  for (const o of found) statuses[o.state] = (statuses[o.state] ?? 0) + 1;
+  return {
+    total: found.length,
+    statuses,
+    refundsDue: found.filter((o) => o.refundDue).length,
+  };
+}
+export async function adminOrder(number: string): Promise<AdminOrder> {
+  if (API_URL)
+    return (
+      await api<AdminOrder>(`/admin/orders/${encodeURIComponent(number)}`)
+    ).data;
+  const found = (await adminOrders()).find((o) => o.number === number);
+  if (!found) throw new Error("Order not found");
+  return found;
+}
+/** Records a refund that was already sent in Paystack. It moves no money. */
+export async function markRefunded(number: string) {
+  if (API_URL) {
+    await api(`/orders/${encodeURIComponent(number)}/refund`, {});
+    return;
+  }
+  put("tastiva-admin-refunds", {
+    ...get<object>("tastiva-admin-refunds", {}),
+    [number]: new Date().toISOString(),
+  });
 }
 export async function setOrderState(number: string, status: string) {
   if (API_URL) {
@@ -304,17 +391,27 @@ export type Customer = {
   createdAt: string;
   orders: number;
 };
-export const customers = async (q: string): Promise<Customer[]> =>
+export const customers = async (
+  q: string,
+  page: number,
+  limit: number,
+): Promise<{ data: Customer[]; meta?: Meta }> =>
   API_URL
-    ? (await api<Customer[]>(`/customers?q=${encodeURIComponent(q)}`)).data
-    : [
-        {
-          id: "sample",
-          name: "Sample Customer",
-          email: "sample@example.com",
-          createdAt: new Date().toISOString(),
-          orders: 3,
-        },
-      ].filter((c) =>
-        `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase()),
+    ? api<Customer[]>(
+        `/customers?q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`,
+      )
+    : pageOf(
+        [
+          {
+            id: "sample",
+            name: "Sample Customer",
+            email: "sample@example.com",
+            createdAt: new Date().toISOString(),
+            orders: 3,
+          },
+        ].filter((c) =>
+          `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase()),
+        ),
+        page,
+        limit,
       );

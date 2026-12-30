@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 
 export type FilterTab = { id: string; label: string; count?: number };
 
@@ -14,8 +15,22 @@ export function FilterTabs({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+
+  // A link can open a tab past the edge of the bar, and counts that load later widen the bar.
+  const counts = tabs.map((t) => t.count).join();
+  useEffect(() => {
+    const box = bar.current;
+    const tab = box?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!box || !tab) return;
+    const [b, t] = [box.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (t.left < b.left) box.scrollLeft += t.left - b.left;
+    else if (t.right > b.right) box.scrollLeft += t.right - b.right;
+  }, [value, counts]);
+
   return (
     <div
+      ref={bar}
       role="group"
       aria-label={label}
       className="no-scrollbar flex gap-1 overflow-x-auto border-b border-cocoa/10"

@@ -3,7 +3,13 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
-import { adminOrders, lagosDay, lowStock, salesReport } from "@/lib/admin";
+import {
+  adminOrders,
+  lagosDay,
+  lowStock,
+  orderCounts,
+  salesReport,
+} from "@/lib/admin";
 import { naira } from "@/lib/pricing";
 import { salesPoints } from "@/lib/sales";
 import { AdminHead } from "@/components/admin/AdminHead";
@@ -11,7 +17,7 @@ import { SalesChart } from "@/components/admin/SalesChart";
 import { StockLevel } from "@/components/admin/StockLevel";
 import { card } from "@/components/ui";
 import { OrderStatus } from "./orders/OrderStatus";
-import { inTab, orderTabs, placed } from "./orders/order-list";
+import { countIn, orderTabs, placed } from "./orders/order-list";
 
 const DAYS = 7;
 
@@ -65,6 +71,12 @@ export function DashboardView() {
     queryFn: adminOrders,
     enabled: can("orders"),
   });
+  const counts = useQuery({
+    queryKey: ["admin-orders", "counts", ""],
+    queryFn: () => orderCounts(""),
+    enabled: can("orders"),
+  });
+  const refunds = counts.data?.refundsDue ?? 0;
   const low = useQuery({
     queryKey: ["low-stock"],
     queryFn: lowStock,
@@ -124,7 +136,7 @@ export function DashboardView() {
             {orderTabs
               .filter((t) => ["new", "kitchen", "ready", "out"].includes(t.id))
               .map((t) => {
-                const n = all.filter((o) => inTab(t.id, o)).length;
+                const n = counts.data ? countIn(t, counts.data) : 0;
                 const urgent = t.id === "new" && n > 0;
                 return (
                   <li key={t.id}>
@@ -137,7 +149,7 @@ export function DashboardView() {
                           {t.label}
                         </span>
                         <span className="mt-1 block font-display text-3xl font-bold">
-                          {orders.data ? n : "–"}
+                          {counts.data ? n : "–"}
                         </span>
                       </span>
                       <ChevronRight
@@ -149,6 +161,25 @@ export function DashboardView() {
                 );
               })}
           </ul>
+          {refunds > 0 && (
+            <Link
+              href="/admin/orders?tab=refund"
+              className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-pink/40 bg-white p-4 text-sm shadow-xs transition-colors hover:border-pink sm:px-5"
+            >
+              <span>
+                <b className="block">
+                  {refunds} {refunds === 1 ? "refund" : "refunds"} due
+                </b>
+                <span className="text-cocoa/70">
+                  Paid orders that were cancelled.
+                </span>
+              </span>
+              <ChevronRight
+                className="size-5 shrink-0 opacity-60"
+                aria-hidden
+              />
+            </Link>
+          )}
         </section>
       )}
 

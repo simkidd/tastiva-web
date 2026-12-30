@@ -33,7 +33,15 @@ export function Buy({ p }: { p: Product }) {
   return (
     <div className="space-y-5 rounded-3xl border border-cocoa/10 bg-white p-5 shadow-xs sm:p-6">
       <div className="flex items-baseline justify-between">
-        <p className="font-display text-4xl text-pink">{naira(price)}</p>
+        <p className="font-display text-4xl text-pink">
+          {naira(price)}
+          {p.regularPrice !== undefined && (
+            <del className="ml-3 text-2xl text-cocoa/60">
+              <span className="sr-only">Usual price </span>
+              {naira(unitPrice(p.regularPrice, size, chosen))}
+            </del>
+          )}
+        </p>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${p.available ? "bg-[#DDF0C8] text-leaf" : "bg-stone text-cocoa/60"}`}>
           {p.available ? "Available today" : "Sold out"}
         </span>

@@ -16,8 +16,13 @@ export type Product = {
   slug: string;
   name: string;
   category: Category;
+  /** What the customer pays now. */
   price: number;
+  /** The usual price, set only while the product is on sale. */
+  regularPrice?: number;
   description: string;
+  ingredients?: string | null;
+  allergens?: string | null;
   available: boolean;
   badge?: string;
   image?: string;
@@ -104,6 +109,21 @@ const products: Product[] = [
     ],
   }),
   item("brownie", "Fudge brownie", "treats", 1500, "Dense cocoa square."),
+  item("parfait", "Berry granola parfait", "treats", 3500, "Creamy yoghurt with crunchy granola, nuts and berries.", {
+    badge: "New",
+    // SAMPLE details. Check them against the real recipe before selling it.
+    ingredients: "Yoghurt, oats, almonds, pumpkin seeds, berries, honey",
+    allergens: "Milk, nuts, gluten",
+    sizes: [
+      { id: "regular", label: "Regular", priceDelta: 0 },
+      { id: "large", label: "Large", priceDelta: 1500 },
+    ],
+    addOns: [
+      { id: "granola", label: "Extra granola", priceDelta: 300 },
+      { id: "honey", label: "Honey", priceDelta: 300 },
+      { id: "mango", label: "Fresh mango", priceDelta: 500 },
+    ],
+  }),
   item("cookies", "Cookie pair", "treats", 1200, "Two chunky cookies.", { available: false }),
   item("chin-chin-jar", "Crunchy chin-chin jar", "treats", 2500, "Buttery, lightly spiced golden chin-chin in a reusable 500 g jar."),
 ];

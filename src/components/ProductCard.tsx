@@ -61,7 +61,15 @@ export function ProductCard({ p }: { p: Product }) {
       <h3 className="text-2xl">
         <Link href={`/products/${p.slug}`}>{p.name}</Link>
       </h3>
-      <p className="font-display text-2xl text-pink">{naira(p.price)}</p>
+      <p className="font-display text-2xl text-pink">
+        {naira(p.price)}
+        {p.regularPrice !== undefined && (
+          <del className="ml-2 text-lg text-cocoa/60">
+            <span className="sr-only">Usual price </span>
+            {naira(p.regularPrice)}
+          </del>
+        )}
+      </p>
       {!p.available ? (
         <button disabled className="btn mt-auto bg-cocoa text-white">
           Sold out

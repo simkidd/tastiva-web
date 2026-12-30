@@ -76,7 +76,17 @@ export default async function ProductPage({ params }: Props) {
           <Buy key={p.slug} p={p} />
 
           <div className="rounded-2xl border border-cocoa/10 bg-stone p-4 text-xs leading-relaxed text-cocoa/75">
-            <b className="text-cocoa">Ingredients &amp; allergens:</b> Prepared in a kitchen that handles nuts, dairy, gluten, and shellfish. Let us know in your order note if you have any food allergy.
+            {p.ingredients && (
+              <p className="mb-2">
+                <b className="text-cocoa">Ingredients:</b> {p.ingredients}
+              </p>
+            )}
+            {p.allergens && (
+              <p className="mb-2">
+                <b className="text-cocoa">Contains:</b> {p.allergens}
+              </p>
+            )}
+            <b className="text-cocoa">{p.ingredients || p.allergens ? "Allergy note:" : "Ingredients & allergens:"}</b> Prepared in a kitchen that handles nuts, dairy, gluten, and shellfish. Let us know in your order note if you have any food allergy.
           </div>
         </div>
       </div>

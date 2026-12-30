@@ -42,13 +42,27 @@ const schema = (isNew: boolean) =>
         .number("Enter a price")
         .int("Use whole naira")
         .min(1, "Enter a price"),
+      salePrice: z
+        .number("Enter an amount")
+        .int("Use whole naira")
+        .min(1, "Enter 1 or more, or leave it empty")
+        .optional(),
+      badge: z.string().trim().max(20, "Use 20 characters or fewer"),
       description: z.string().trim().min(2, "Describe it").max(2000),
+      ingredients: z.string().trim().max(1000, "Use a shorter list"),
+      allergens: z.string().trim().max(300, "Use a shorter list"),
       available: z.boolean(),
       sizes: z.array(option),
       addOns: z.array(option),
     })
     // The API applies the same option rules.
     .superRefine((v, ctx) => {
+      if (v.salePrice !== undefined && v.salePrice >= v.price)
+        ctx.addIssue({
+          code: "custom",
+          path: ["salePrice"],
+          message: "Make it lower than the price",
+        });
       if (v.sizes.length && !v.sizes.some((s) => s.priceDelta === 0))
         ctx.addIssue({
           code: "custom",
@@ -57,7 +71,7 @@ const schema = (isNew: boolean) =>
         });
       for (const list of ["sizes", "addOns"] as const)
         v[list].forEach((o, i) => {
-          if (v.price + o.priceDelta <= 0)
+          if ((v.salePrice ?? v.price) + o.priceDelta <= 0)
             ctx.addIssue({
               code: "custom",
               path: [list, i, "priceDelta"],
@@ -72,6 +86,10 @@ const schema = (isNew: boolean) =>
         });
     });
 export type ProductValues = z.infer<ReturnType<typeof schema>>;
+type TextField = Exclude<
+  keyof ProductValues,
+  "category" | "available" | "sizes" | "addOns"
+>;
 
 const optionsOf = (list: AdminProduct["sizes"]) =>
   list.map((o) => ({ code: o.id, label: o.label, priceDelta: o.priceDelta }));
@@ -79,8 +97,12 @@ const valuesOf = (p: AdminProduct): ProductValues => ({
   name: p.name,
   sku: "",
   category: p.category,
-  price: p.price,
+  price: p.regularPrice ?? p.price,
+  salePrice: p.regularPrice === undefined ? undefined : p.price,
+  badge: p.badge ?? "",
   description: p.description,
+  ingredients: p.ingredients ?? "",
+  allergens: p.allergens ?? "",
   available: p.available,
   sizes: optionsOf(p.sizes),
   addOns: optionsOf(p.addOns),
@@ -127,7 +149,10 @@ export function ProductForm({
           name: "",
           sku: "",
           category: "fresh",
+          badge: "",
           description: "",
+          ingredients: "",
+          allergens: "",
           available: true,
           sizes: [],
           addOns: [],
@@ -146,10 +171,18 @@ export function ProductForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [changed]);
 
-  const submit = async ({ sizes, addOns, ...details }: ProductValues) => {
+  const submit = async ({
+    sizes,
+    addOns,
+    salePrice,
+    ...details
+  }: ProductValues) => {
     let p = stored;
     try {
-      p = await saveProduct(details, stored);
+      p = await saveProduct(
+        { ...details, promoPrice: salePrice ?? null },
+        stored,
+      );
       setStored(p);
       const rows = toRows({ sizes, addOns });
       const before = toRows({
@@ -183,7 +216,7 @@ export function ProductForm({
   };
 
   const field = (
-    name: "name" | "sku" | "price" | "description",
+    name: TextField,
     label: string,
     control: React.ReactNode,
     wide = false,
@@ -204,7 +237,7 @@ export function ProductForm({
       )}
     </div>
   );
-  const invalid = (name: "name" | "sku" | "price" | "description") =>
+  const invalid = (name: TextField) =>
     errors[name] && {
       "aria-invalid": true,
       "aria-describedby": `${name}-error`,
@@ -244,6 +277,21 @@ export function ProductForm({
                   className={input}
                 />,
               )}
+              {field(
+                "salePrice",
+                "Sale price (₦), optional",
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Empty when not on sale"
+                  {...register("salePrice", {
+                    setValueAs: (v) =>
+                      v === "" || v === undefined ? undefined : Number(v),
+                  })}
+                  {...invalid("salePrice")}
+                  className={input}
+                />,
+              )}
               <label className="block space-y-1 text-sm font-bold">
                 <span>Category</span>
                 <select {...register("category")} className={input}>
@@ -254,6 +302,16 @@ export function ProductForm({
                   ))}
                 </select>
               </label>
+              {field(
+                "badge",
+                "Badge, optional",
+                <input
+                  placeholder="For example: New"
+                  {...register("badge")}
+                  {...invalid("badge")}
+                  className={input}
+                />,
+              )}
               {isNew &&
                 field(
                   "sku",
@@ -275,6 +333,36 @@ export function ProductForm({
                   className={input}
                 />,
                 true,
+              )}
+            </section>
+            <section className={`${card} grid gap-4`}>
+              <div className="space-y-1">
+                <h2 className="text-2xl">Food details</h2>
+                <p className="text-sm text-cocoa/70">
+                  Customers see these on the product page. Leave them empty if
+                  you are not sure.
+                </p>
+              </div>
+              {field(
+                "ingredients",
+                "Ingredients",
+                <textarea
+                  rows={2}
+                  placeholder="For example: Yoghurt, oats, honey"
+                  {...register("ingredients")}
+                  {...invalid("ingredients")}
+                  className={input}
+                />,
+              )}
+              {field(
+                "allergens",
+                "Allergens",
+                <input
+                  placeholder="For example: Milk, nuts"
+                  {...register("allergens")}
+                  {...invalid("allergens")}
+                  className={input}
+                />,
               )}
             </section>
             <section className={`${card} space-y-6`}>
@@ -310,6 +398,19 @@ export function ProductForm({
                 />
                 Available to order
               </label>
+              {product?.hidden && (
+                <p className="text-sm text-cocoa/70">
+                  The shop doesn’t show it now, because its category is hidden.
+                  Change that in{" "}
+                  <Link
+                    href="/admin/categories"
+                    className="font-bold underline hover:text-pink"
+                  >
+                    Categories
+                  </Link>
+                  .
+                </p>
+              )}
               {product && (
                 <p className="text-sm text-cocoa/70">
                   Change the stock count in{" "}

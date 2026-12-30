@@ -42,7 +42,12 @@ export type AdminOrder = Order & {
   refundDue?: boolean;
   refundedAt?: string | null;
 };
-export type AdminProduct = Product & { stock?: number };
+export type AdminProduct = Product & {
+  stock?: number;
+  archived?: boolean;
+  /** Its category is hidden, so the shop does not show it. */
+  hidden?: boolean;
+};
 export const nextStates: Record<string, string[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["PREPARING", "CANCELLED"],
@@ -218,8 +223,9 @@ export async function setOrderState(number: string, status: string) {
     [number]: status,
   });
 }
+/** Every product, archived ones included. */
 export async function adminProducts(): Promise<AdminProduct[]> {
-  if (API_URL) return listProducts();
+  if (API_URL) return (await api<AdminProduct[]>("/admin/products")).data;
   const edits = get<Record<string, AdminProduct | null>>(
     "tastiva-admin-products",
     {},
@@ -228,11 +234,16 @@ export async function adminProducts(): Promise<AdminProduct[]> {
   const added = Object.values(edits).filter(
     (p): p is AdminProduct => !!p && !base.some((b) => b.slug === p.slug),
   );
-  return [...added, ...base]
-    .filter((p) => edits[p.slug] !== null)
-    .map((p) => ({ ...p, ...edits[p.slug] }));
+  return [...added, ...base].map((p) => ({
+    ...p,
+    ...edits[p.slug],
+    // Archiving used to be stored as null.
+    ...(edits[p.slug] === null && { archived: true }),
+  }));
 }
-const edit = (slug: string, v: AdminProduct | null) =>
+const activeProducts = async () =>
+  (await adminProducts()).filter((p) => !p.archived);
+const edit = (slug: string, v: AdminProduct) =>
   put("tastiva-admin-products", {
     ...get<object>("tastiva-admin-products", {}),
     [slug]: v,
@@ -242,9 +253,20 @@ export type ProductInput = {
   sku: string;
   category: Product["category"];
   price: number;
+  /** null when the product is not on sale. */
+  promoPrice: number | null;
   description: string;
+  badge: string;
+  ingredients: string;
+  allergens: string;
   available: boolean;
 };
+/** What the API would answer for these details. */
+const sampleOf = ({ promoPrice, ...d }: Omit<ProductInput, "sku">) => ({
+  ...d,
+  price: promoPrice ?? d.price,
+  regularPrice: promoPrice === null ? undefined : d.price,
+});
 export async function saveProduct(
   input: ProductInput,
   existing?: AdminProduct,
@@ -259,7 +281,7 @@ export async function saveProduct(
           "PATCH",
         )
       ).data;
-    const next = { ...existing, ...rest };
+    const next = { ...existing, ...sampleOf(rest) };
     edit(existing.slug, next);
     return next;
   }
@@ -271,13 +293,21 @@ export async function saveProduct(
     return (await api<AdminProduct>("/products", { ...input, slug })).data;
   if ((await adminProducts()).some((p) => p.slug === slug))
     throw new Error("A product with that name exists");
-  const added = { ...rest, slug, sizes: [], addOns: [] };
+  const added = { ...sampleOf(rest), slug, sizes: [], addOns: [] };
   edit(slug, added);
   return added;
 }
+const setArchived = async (slug: string, archived: boolean) => {
+  const p = (await adminProducts()).find((x) => x.slug === slug);
+  if (p) edit(slug, { ...p, archived });
+};
 export async function archiveProduct(slug: string) {
   if (API_URL) await api(`/products/${slug}`, undefined, "DELETE");
-  else edit(slug, null);
+  else await setArchived(slug, true);
+}
+export async function restoreProduct(slug: string) {
+  if (API_URL) await api(`/products/${slug}/restore`, {});
+  else await setArchived(slug, false);
 }
 export const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
@@ -293,7 +323,7 @@ export type StockItem = {
 export const inventory = async (): Promise<StockItem[]> =>
   API_URL
     ? (await api<StockItem[]>("/inventory")).data
-    : (await adminProducts()).map((p) => ({ ...p, stock: p.stock ?? null }));
+    : (await activeProducts()).map((p) => ({ ...p, stock: p.stock ?? null }));
 export async function setStock(slug: string, stock: number, reason: string) {
   if (API_URL) {
     await api(
@@ -313,7 +343,7 @@ export const lowStock = async () =>
           "/inventory/low",
         )
       ).data
-    : (await adminProducts()).filter(
+    : (await activeProducts()).filter(
         (p) => p.stock !== undefined && p.stock <= 5,
       );
 export type OptionRow = {

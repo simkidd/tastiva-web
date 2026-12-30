@@ -29,13 +29,14 @@ const actions: Record<string, Say> = {
   "PATCH /products/:slug": (p) => `Edited the product ${p.slug}`,
   "PUT /products/:slug/options": (p) =>
     `Changed the sizes and add-ons of ${p.slug}`,
+  "POST /products/:slug/restore": (p) => `Restored the product ${p.slug}`,
   "DELETE /products/:slug": (p) => `Archived the product ${p.slug}`,
   "PUT /inventory/:slug": (p, b) => `Set the stock of ${p.slug} to ${b.stock}`,
   "PATCH /categories/:slug": (p) => `Edited the category ${p.slug}`,
   "PATCH /checkout/delivery/:id": (p) => `Edited ${p.id} delivery`,
   "POST /discounts": (_, b) => `Added the discount code ${b.code}`,
   "PATCH /discounts/:code": (p, b) =>
-    `Switched the discount code ${p.code} ${b.active ? "on" : "off"}`,
+    `Saved the discount code ${p.code} (${b.active ? "on" : "off"})`,
   "PATCH /users/:id/role": (_, b) =>
     `Changed someone’s role to ${words(b.role)}`,
   "PATCH /users/me": () => "Changed their own name",

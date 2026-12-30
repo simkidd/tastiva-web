@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, Pencil, Plus, Search } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Search } from "lucide-react";
 import {
   adminProducts,
   categoryName,
@@ -23,7 +23,7 @@ import { Pill } from "@/components/admin/Pill";
 import { ProductName } from "@/components/admin/ProductName";
 import { StockLevel } from "@/components/admin/StockLevel";
 import { input } from "@/components/ui";
-import { ArchiveDialog } from "./ArchiveProduct";
+import { ArchiveDialog, RestoreDialog } from "./ArchiveProduct";
 
 const options = (p: AdminProduct) =>
   [
@@ -35,11 +35,35 @@ const options = (p: AdminProduct) =>
     .filter(Boolean)
     .join(", ");
 
+const status = (p: AdminProduct) =>
+  p.archived
+    ? "Archived"
+    : p.hidden
+      ? "Category hidden"
+      : p.available
+        ? "Available"
+        : "Unavailable";
+const Status = ({ p }: { p: AdminProduct }) => (
+  <Pill on={status(p) === "Available"}>{status(p)}</Pill>
+);
+const Price = ({ p }: { p: AdminProduct }) => (
+  <span className="tabular-nums">
+    {p.regularPrice !== undefined && (
+      <del className="mr-2 text-cocoa/65">
+        <span className="sr-only">Usual price </span>
+        {naira(p.regularPrice)}
+      </del>
+    )}
+    <b>{naira(p.price)}</b>
+  </span>
+);
+
 export function ProductsAdmin() {
   const params = useSearchParams();
   const [tab, setTab] = useState(params.get("category") ?? "all");
   const [q, setQ] = useState(params.get("q") ?? "");
   const [archiving, setArchiving] = useState<AdminProduct | null>(null);
+  const [restoring, setRestoring] = useState<AdminProduct | null>(null);
   const products = useQuery({
     queryKey: ["admin-products"],
     queryFn: adminProducts,
@@ -71,7 +95,12 @@ export function ProductsAdmin() {
   const found = (products.data ?? []).filter((p) =>
     p.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const rows = found.filter((p) => tab === "all" || p.category === tab);
+  const active = found.filter((p) => !p.archived);
+  const archived = found.filter((p) => p.archived);
+  const rows =
+    tab === "archived"
+      ? archived
+      : active.filter((p) => tab === "all" || p.category === tab);
 
   const columns: Column<AdminProduct>[] = [
     {
@@ -99,17 +128,13 @@ export function ProductsAdmin() {
     {
       key: "status",
       header: "Status",
-      cell: (p) => (
-        <Pill on={p.available}>
-          {p.available ? "Available" : "Unavailable"}
-        </Pill>
-      ),
+      cell: (p) => <Status p={p} />,
     },
     {
       key: "price",
       header: "Price",
       align: "right",
-      cell: (p) => <b className="tabular-nums">{naira(p.price)}</b>,
+      cell: (p) => <Price p={p} />,
     },
   ];
 
@@ -145,12 +170,13 @@ export function ProductsAdmin() {
         value={tab}
         onChange={(id) => filter(id, q)}
         tabs={[
-          { id: "all", label: "All", count: found.length },
+          { id: "all", label: "All", count: active.length },
           ...categories.map((c) => ({
             id: c.slug,
             label: c.name,
-            count: found.filter((p) => p.category === c.slug).length,
+            count: active.filter((p) => p.category === c.slug).length,
           })),
+          { id: "archived", label: "Archived", count: archived.length },
         ]}
       />
       <DataTable
@@ -160,33 +186,50 @@ export function ProductsAdmin() {
         columns={columns}
         rowKey={(p) => p.slug}
         href={link}
-        actions={(p) => (
-          <>
-            <RowAction label={`Edit ${p.name}`} icon={Pencil} href={link(p)} />
+        actions={(p) =>
+          p.archived ? (
             <RowAction
-              label={`Archive ${p.name}`}
-              icon={Archive}
-              onClick={() => setArchiving(p)}
+              label={`Restore ${p.name}`}
+              icon={ArchiveRestore}
+              onClick={() => setRestoring(p)}
             />
-          </>
-        )}
+          ) : (
+            <>
+              <RowAction
+                label={`Edit ${p.name}`}
+                icon={Pencil}
+                href={link(p)}
+              />
+              <RowAction
+                label={`Archive ${p.name}`}
+                icon={Archive}
+                onClick={() => setArchiving(p)}
+              />
+            </>
+          )
+        }
         pending={products.isPending}
         error={products.data ? null : products.error}
         empty={
-          q.trim() || tab !== "all" ? "No products match." : "No products yet."
+          tab === "archived" && !q.trim()
+            ? "No archived products."
+            : q.trim() || tab !== "all"
+              ? "No products match."
+              : "No products yet."
         }
         mobile={(p) => (
           <div className="flex items-center justify-between gap-3 pl-14">
             <span className="flex flex-wrap gap-x-3">
-              <b className="tabular-nums">{naira(p.price)}</b>
+              <Price p={p} />
               {typeof stock(p) === "number" && <StockLevel stock={stock(p)} />}
             </span>
-            <Pill on={p.available}>
-              {p.available ? "Available" : "Unavailable"}
-            </Pill>
+            <Status p={p} />
           </div>
         )}
       />
+      {restoring && (
+        <RestoreDialog product={restoring} onClose={() => setRestoring(null)} />
+      )}
       {archiving && (
         <ArchiveDialog product={archiving} onClose={() => setArchiving(null)} />
       )}

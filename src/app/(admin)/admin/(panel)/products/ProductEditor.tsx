@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { adminProducts } from "@/lib/admin";
 import { ListState } from "@/components/admin/AdminHead";
+import { ArchivedProduct } from "./ArchiveProduct";
 import { ProductForm } from "./ProductForm";
 
 /** The add and edit page. Without a slug it adds a product. */
@@ -27,13 +28,15 @@ export function ProductEditor({ slug }: { slug?: string }) {
         <ArrowLeft className="size-4" aria-hidden />
         All products
       </Link>
-      {!slug || product ? (
+      {product?.archived ? (
+        <ArchivedProduct product={product} />
+      ) : !slug || product ? (
         <ProductForm key={slug ?? "new"} product={product} back={back} />
       ) : (
         <ListState
           pending={products.isPending}
           error={products.error}
-          empty="This product was not found. It may have been archived, or its category may be hidden."
+          empty="This product was not found. It may have been deleted or renamed."
         />
       )}
     </>

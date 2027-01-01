@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/fredoka/wdth.css";
 import "@fontsource-variable/dm-sans";
 import "./globals.css";
@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   description: "Fresh produce, meals, drinks, bakes and treats.",
   openGraph: { type: "website", siteName: "Tastiva", locale: "en_NG" },
 };
+
+// Lets the bottom bar clear the line at the bottom of an iPhone screen.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

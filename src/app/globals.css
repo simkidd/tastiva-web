@@ -20,6 +20,7 @@
   }
   body {
     @apply bg-cream text-cocoa font-sans antialiased selection:bg-pink selection:text-white;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   h1,
   h2,
@@ -210,6 +211,50 @@
   transform: translateY(-10px) scale(1.05);
 }
 
+/* Bottom bar on phones and tablets */
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding: 6px max(6px, env(safe-area-inset-right))
+    calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  border-top: 1px solid rgb(57 36 45 / 0.12);
+  background: #fff;
+  transition: visibility 0s 0.3s;
+}
+.tab-count {
+  animation: tab-count 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes tab-count {
+  from {
+    transform: scale(0.3);
+  }
+}
+@media (max-width: 1023px) {
+  body:has(.tab-bar) {
+    --tab-bar: calc(67px + env(safe-area-inset-bottom));
+    padding-bottom: var(--tab-bar);
+  }
+  /* Out of the way while someone types, so it never sits on the keyboard. */
+  body:has(
+      main
+        :is(
+          input:not(
+              [type="radio"],
+              [type="checkbox"],
+              [type="range"],
+              [type="file"],
+              [type="date"]
+            ),
+          textarea
+        ):focus
+    )
+    .tab-bar {
+    visibility: hidden;
+    transition: none;
+  }
+}
+
 .menu {
   @apply m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-cocoa p-0 text-white;
 }
@@ -225,16 +270,33 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  padding: 40dvh 1.5rem;
+  padding: calc(50dvh - 30px) 1.5rem;
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
   -webkit-mask-image: linear-gradient(
-    transparent,
-    #000 32%,
-    #000 68%,
-    transparent
+    transparent 20%,
+    rgb(0 0 0 / 0.1) 28%,
+    rgb(0 0 0 / 0.26) 35%,
+    rgb(0 0 0 / 0.55) 42.5%,
+    #000 46.5%,
+    #000 53.5%,
+    rgb(0 0 0 / 0.55) 57.5%,
+    rgb(0 0 0 / 0.26) 65%,
+    rgb(0 0 0 / 0.1) 72%,
+    transparent 80%
   );
-  mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(
+    transparent 20%,
+    rgb(0 0 0 / 0.1) 28%,
+    rgb(0 0 0 / 0.26) 35%,
+    rgb(0 0 0 / 0.55) 42.5%,
+    #000 46.5%,
+    #000 53.5%,
+    rgb(0 0 0 / 0.55) 57.5%,
+    rgb(0 0 0 / 0.26) 65%,
+    rgb(0 0 0 / 0.1) 72%,
+    transparent 80%
+  );
 }
 .wheel::-webkit-scrollbar {
   display: none;
@@ -284,14 +346,19 @@
 
 @keyframes wheel {
   0%,
+  30%,
+  70%,
   100% {
-    opacity: 0.22;
-    scale: 0.85;
+    scale: 0.8;
+    color: #fff;
+  }
+  43%,
+  57% {
+    scale: 0.92;
     color: #fff;
   }
   50% {
-    opacity: 1;
-    scale: 1.08;
+    scale: 1.14;
     color: #ffb800;
   }
 }
@@ -313,6 +380,7 @@
   }
   .par,
   .wheel a,
+  .tab-count,
   .marquee-track {
     animation: none;
   }

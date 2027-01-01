@@ -1,40 +1,40 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { categories, listProducts } from "@/lib/catalog";
 import { API_URL } from "@/lib/api";
 import { naira } from "@/lib/pricing";
-import { getDeals } from "@/lib/deals";
+import { getDeals, type Deal } from "@/lib/deals";
+import { getCheckoutConfig } from "@/lib/orders";
 import { getStorefront } from "@/lib/storefront";
-import { Craving } from "@/components/Craving";
-import { Grid } from "@/components/ProductCard";
-import { Shot } from "@/components/Shot";
-import { AddDeal } from "@/components/AddDeal";
-import { PaperEdge } from "@/components/PaperEdge";
+import { AddButton } from "@/components/AddButton";
 import { Marquee } from "@/components/Marquee";
+import { Shot } from "@/components/Shot";
+import { FoodWheel } from "@/components/home/FoodWheel";
+import { HomeCard } from "@/components/home/HomeCard";
 
-const hero = {
-  fresh: "Hand holding a mango",
-  meals: "Woman enjoying jollof",
-  sips: "Woman sipping a smoothie",
-  bakes: "Hands breaking warm bread",
-  treats: "Man biting a brownie",
+const favourites = ["jollof-chicken", "berry-smoothie", "meat-pie", "brownie"];
+
+// Category tiles in order, each with the product whose photo it shows.
+const tiles = [
+  ["meals", "coconut-rice"],
+  ["sips", "berry-smoothie"],
+  ["bakes", "cupcakes"],
+  ["treats", "parfait"],
+  ["fresh", "mango"],
+] as const;
+
+// Photos for the standard deals, used until staff upload one.
+const dealPhotos: Record<string, string[]> = {
+  "deal-lunch": ["coconut-rice", "zobo"],
+  "deal-friday": ["jollof-chicken", "parfait"],
+  "deal-market": ["mango", "plantain"],
 };
 const dealTones = [
   "bg-mango text-cocoa",
   "bg-grape text-white",
   "bg-[#DDF0C8] text-cocoa",
 ];
-const steps = [
-  ["browse", "Browse", "Pick from all five counters."],
-  ["order", "Order", "Add to your bag and check out."],
-  ["enjoy", "Enjoy", "Open the box and dig in."],
-];
-const partyTones = [
-  "bg-[#FF9F45] text-cocoa",
-  "bg-mango text-cocoa",
-  "bg-[#FF9DC2] text-cocoa",
-];
-
 const bannerTones = [
   "bg-mango text-cocoa",
   "bg-grape text-white",
@@ -42,384 +42,287 @@ const bannerTones = [
   "bg-cocoa text-white",
 ];
 
-function Section({
-  title,
-  children,
-  className = "",
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`px-4 py-14 ${className}`}>
-      <div className="mx-auto max-w-6xl">
-        <h2 className="mb-8 text-center text-5xl md:text-6xl">{title}</h2>
-        {children}
-      </div>
-    </section>
-  );
-}
+const wrap = "mx-auto max-w-6xl px-4 md:px-6";
 
-function Banner({
-  name,
-  title,
-  text,
-  className,
-}: {
-  name: string;
-  title: string;
-  text: string;
-  className: string;
-}) {
-  return (
-    <div className={`overflow-hidden rounded-3xl ${className}`}>
+function DealPhoto({ deal }: { deal: Deal }) {
+  const photos = deal.image ? undefined : dealPhotos[deal.slug];
+  if (!photos)
+    return (
       <Shot
-        name={name}
-        alt={`${title} photography`}
-        className="h-64 bg-white md:h-80"
+        name={deal.slug}
+        src={deal.image}
+        alt=""
+        className="h-[220px] bg-white lg:h-[190px]"
       />
-      <div className="p-6">
-        <h3 className="text-4xl">{title}</h3>
-        <p className="my-2">{text}</p>
-        <Link
-          href={`/shop?category=${name}`}
-          className="btn bg-white text-cocoa"
-        >
-          Shop now
-        </Link>
-      </div>
+    );
+  return (
+    <div className="grid h-[220px] grid-cols-2 lg:h-[190px]">
+      {photos.map((slug) => (
+        <div key={slug} className="relative">
+          <Image
+            src={`/images/products/${slug}-1.jpg`}
+            alt=""
+            fill
+            sizes="(max-width:1023px) 50vw, 190px"
+            className="object-cover"
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
+const dealLine = (d: Deal) => ({
+  key: d.slug,
+  slug: d.slug,
+  name: d.name,
+  options: "Bundle",
+  unitPrice: d.price,
+});
+
 export default async function Home() {
   // With an API, build the page per visit so staff changes show straight away.
   if (API_URL) await connection();
-  const [items, { banners }, bundles] = await Promise.all([
+  const [items, { banners }, bundles, { delivery }] = await Promise.all([
     listProducts(),
     getStorefront(),
     getDeals(),
+    getCheckoutConfig(),
   ]);
   const deals = bundles.filter((d) => d.kind === "DEAL");
   const parties = bundles.filter((d) => d.kind === "PARTY");
+  const fresh = items.filter((p) => p.category === "fresh").slice(0, 2);
+  const best = favourites.flatMap(
+    (slug) => items.find((p) => p.slug === slug) ?? [],
+  );
+  const standard = delivery.find((d) => d.id === "standard");
+
   return (
     <>
-      <div className="relative">
+      <FoodWheel>
         <Marquee />
-        <PaperEdge
-          color="#F02D78"
-          size="sm"
-          className="relative z-10 -mt-2 sm:-mt-2.5"
-        />
-      </div>
-      <section className="relative bg-pink pt-8 pb-14 text-center text-white md:pt-14">
-        <h1 className="px-4 text-[2.75rem] sm:text-6xl md:text-9xl">
-          A little taste
-          <br />
-          of everything.
-        </h1>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link href="/shop" className="btn bg-mango text-cocoa">
-            Order now
-          </Link>
-          {deals.length > 0 && (
-            <a href="#deals" className="btn bg-white text-pink">
-              View deals
-            </a>
-          )}
-        </div>
-        <div className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto px-4 pt-4 [justify-content:safe_center]">
-          {categories.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/shop?category=${c.slug}`}
-              className="tile relative h-96 w-60 shrink-0 snap-center"
-            >
-              <span
-                className="absolute inset-x-0 top-16 bottom-0 rounded-3xl"
-                style={{ background: c.tint }}
-              />
-              <div className="par absolute inset-x-0 top-0 bottom-14">
-                <div className="pop h-full">
-                  <Shot
-                    name={`hero-${c.slug}`}
-                    alt={hero[c.slug]}
-                    contain
-                    className="h-full"
-                  />
-                </div>
-              </div>
-              <span className="absolute inset-x-0 bottom-3 font-display text-3xl font-bold text-cocoa uppercase">
-                {c.name}
-              </span>
-            </Link>
-          ))}
-        </div>
-        <PaperEdge
-          color="#F02D78"
-          flip
-          className="absolute inset-x-0 -bottom-5 sm:-bottom-7"
-        />
-      </section>
+      </FoodWheel>
 
-      {banners.length > 0 && (
-        <section aria-label="Offers" className="px-4 pt-14">
-          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
+      <div className={wrap}>
+        <div className="grid gap-x-8 gap-y-2.5 border-b border-cocoa/12 pt-11 pb-5 text-sm md:grid-cols-3 md:pt-13">
+          <p>
+            <b className="block text-base">Order before 7:00 PM</b>
+            for same-day delivery
+          </p>
+          {standard && (
+            <p>
+              <b className="block text-base">
+                {standard.fee
+                  ? `${naira(standard.fee)} delivery`
+                  : "Free delivery"}
+              </b>
+              {standard.fee > 0 && standard.freeFrom
+                ? `free from ${naira(standard.freeFrom)}`
+                : standard.eta}
+            </p>
+          )}
+          <p>
+            <b className="block text-base">Six areas in Lagos</b>
+            Lekki, VI, Ikoyi, Surulere, Yaba and Ikeja
+          </p>
+        </div>
+
+        {banners.length > 0 && (
+          <section
+            aria-label="Offers"
+            className="grid gap-3.5 pt-9 md:grid-cols-2"
+          >
             {banners.map((b, i) => (
               <Link
                 key={b.id}
                 href={b.link}
-                className={`rounded-3xl p-6 shadow-xs transition-transform hover:-translate-y-1 last:odd:md:col-span-2 sm:p-8 ${bannerTones[i % bannerTones.length]}`}
+                className={`rounded-3xl p-6 transition-transform hover:-translate-y-1 last:odd:md:col-span-2 sm:p-8 ${bannerTones[i % bannerTones.length]}`}
               >
                 <h2 className="text-4xl break-words md:text-5xl">{b.title}</h2>
                 {b.text && <p className="mt-2 break-words">{b.text}</p>}
               </Link>
             ))}
+          </section>
+        )}
+
+        <nav
+          aria-label="Categories"
+          className="grid grid-cols-6 gap-2.5 pt-9 md:grid-cols-5 md:gap-3"
+        >
+          {tiles.map(([slug, photo], i) => {
+            const c = categories.find((x) => x.slug === slug)!;
+            return (
+              <Link
+                key={slug}
+                href={`/shop?category=${slug}`}
+                className={`group relative block aspect-square overflow-hidden rounded-[18px] md:col-span-1 md:aspect-[1/1.12] md:rounded-3xl ${i < 2 ? "col-span-3" : "col-span-2"}`}
+                style={{ background: c.tint }}
+              >
+                <span className="absolute inset-x-0 top-0 h-[88%] mask-[linear-gradient(#000_74%,transparent)]">
+                  <Image
+                    src={`/images/products/${photo}-1.jpg`}
+                    alt=""
+                    fill
+                    sizes="(max-width:767px) 50vw, 220px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                  />
+                </span>
+                <span className="absolute bottom-2.5 left-3 font-display text-[22px] leading-none font-bold uppercase [font-stretch:75%] md:bottom-3.5 md:left-4.5 md:text-[28px]">
+                  {c.name}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {best.length > 0 && (
+          <section className="pt-10 md:pt-13">
+            <h2 className="text-[34px] md:text-[40px]">Best sellers</h2>
+            <p className="mt-2 mb-4 md:mb-5">A good place to start.</p>
+            <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4">
+              {best.map((p) => (
+                <HomeCard key={p.slug} p={p} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {fresh.length > 0 && (
+        <section className="wave-band mt-11 bg-[#DDF0C8] pt-14 pb-17 md:mt-16">
+          <div
+            className={`${wrap} grid grid-cols-2 items-center gap-3 md:gap-3.5 lg:grid-cols-4`}
+          >
+            <div className="relative col-span-2 flex min-h-[190px] flex-col items-start justify-center self-stretch lg:min-h-[380px]">
+              <h2 className="relative z-1 max-w-[5em] text-[44px] lg:text-[64px]">
+                From the market
+              </h2>
+              <p className="relative z-1 mt-3 mb-5 max-w-[10em] lg:max-w-[13em] lg:text-lg">
+                Ripe and ready to eat.
+              </p>
+              <Link
+                href="/shop?category=fresh"
+                className="btn relative z-1 bg-cocoa text-white"
+              >
+                Shop fresh
+              </Link>
+              <Image
+                src="/images/wheel/fresh.webp"
+                alt=""
+                width={594}
+                height={893}
+                sizes="(max-width:1023px) 160px, 300px"
+                className="absolute -right-1 -bottom-11 h-[236px] w-auto max-w-none lg:right-4.5 lg:-bottom-20 lg:h-[440px]"
+              />
+            </div>
+            {fresh.map((p) => (
+              <HomeCard key={p.slug} p={p} />
+            ))}
           </div>
         </section>
       )}
 
-      <Section title="Pick your craving">
-        <Craving items={items} />
-      </Section>
-
-      {deals.length > 0 && (
-        <div id="deals">
-          <Section title="Deals that make sense">
-            <div className="grid gap-4 md:grid-cols-3">
+      <div className={`${wrap} pb-16`}>
+        {deals.length > 0 && (
+          <section id="deals" className="scroll-mt-28 pt-12 md:pt-14">
+            <h2 className="text-[34px] md:text-[40px]">Deals</h2>
+            <p className="mt-2 mb-4 md:mb-5">
+              Put together for you, at one price.
+            </p>
+            <div className="grid gap-3.5 lg:grid-cols-3">
               {deals.map((d, i) => {
                 const tone = dealTones[i % dealTones.length];
                 return (
-                  <div key={d.slug} className="flex flex-col drop-shadow-xs">
+                  <article
+                    key={d.slug}
+                    className="flex min-w-0 flex-col drop-shadow-xs"
+                  >
                     <div
-                      className={`ticket-top-cut flex flex-1 flex-col overflow-hidden rounded-t-3xl ${tone}`}
+                      className={`ticket-top-cut flex-1 overflow-hidden rounded-t-3xl ${tone}`}
                     >
-                      <Shot
-                        name={d.slug}
-                        src={d.image}
-                        alt={`${d.name} bundle`}
-                        className="h-52 bg-white"
-                      />
-                      <div className="p-6 pb-5">
+                      <DealPhoto deal={d} />
+                      <div className="px-6 py-5">
                         {d.badge && (
                           <span className="sticker mb-2 bg-white text-cocoa">
                             {d.badge}
                           </span>
                         )}
-                        <h3 className="text-4xl break-words">{d.name}</h3>
+                        <h3 className="text-[32px] break-words">{d.name}</h3>
                         {d.contents && (
-                          <p className="mt-2 break-words">{d.contents}</p>
+                          <p className="mt-1.5 break-words">{d.contents}</p>
                         )}
                       </div>
                     </div>
                     <div
-                      className={`ticket-bottom-cut flex flex-col gap-3 rounded-b-3xl border-t-2 border-dashed border-cocoa/20 p-6 pt-5 ${tone}`}
+                      className={`ticket-bottom-cut flex items-center justify-between gap-3 rounded-b-3xl border-t-2 border-dashed border-current/35 px-6 pt-4.5 pb-5 ${tone}`}
                     >
-                      <p className="font-display text-3xl">{naira(d.price)}</p>
-                      <AddDeal id={d.slug} name={d.name} price={d.price} />
+                      <span className="text-2xl font-extrabold tabular-nums">
+                        {naira(d.price)}
+                      </span>
+                      <AddButton
+                        line={dealLine(d)}
+                        className="bg-white text-cocoa"
+                      />
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
-          </Section>
-        </div>
-      )}
+          </section>
+        )}
 
-      <Section title="Browse then order" className="bg-[#F7F5F6]/90">
-        <ol className="grid gap-4 md:grid-cols-3">
-          {steps.map(([id, t, text], i) => (
-            <li
-              key={id}
-              className="overflow-hidden rounded-3xl bg-cocoa text-white"
-            >
-              <Shot
-                name={`step-${id}`}
-                alt={`${t} photography`}
-                className="h-64 bg-white"
-              />
-              <div className="p-5">
-                <p className="text-sm">Step {i + 1}</p>
-                <h3 className="text-3xl text-mango">{t}</h3>
-                <p>{text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <Section title="Crowd favourites">
-        <Grid
-          items={items.filter((p) =>
-            [
-              "jollof-chicken",
-              "berry-smoothie",
-              "meat-pie",
-              "brownie",
-            ].includes(p.slug),
-          )}
-        />
-      </Section>
-
-      <div className="relative">
-        <PaperEdge color="#DDF0C8" />
-        <Section title="From the market" className="bg-[#DDF0C8]">
-          <Grid items={items.filter((p) => p.category === "fresh")} />
-        </Section>
-        <PaperEdge color="#DDF0C8" flip />
-      </div>
-
-      <Section title="Eat well, sip well">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Banner
-            name="meals"
-            title="Meals"
-            text="Proper lunch, packed to go."
-            className="bg-pink text-white"
-          />
-          <Banner
-            name="sips"
-            title="Sips"
-            text="Smoothies, juices and yoghurt."
-            className="bg-grape text-white"
-          />
-        </div>
-      </Section>
-
-      <Section title="Save room">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Banner
-            name="bakes"
-            title="Bakes"
-            text="Bread, pies and cakes."
-            className="bg-[#FFDCC4] text-cocoa"
-          />
-          <Banner
-            name="treats"
-            title="Treats"
-            text="Brownies, cookies and chocolate."
-            className="bg-[#FF9DC2] text-cocoa"
-          />
-        </div>
-      </Section>
-
-      <Section title="Feed the crowd" className="bg-[#F7F5F6]/90">
-        <div className="grid gap-4 md:grid-cols-3">
-          {parties.map((d, i) => (
-            <div
-              key={d.slug}
-              className={`overflow-hidden rounded-3xl ${partyTones[i % partyTones.length]}`}
-            >
-              <Shot
-                name={d.slug}
-                src={d.image}
-                alt={`${d.name} photography`}
-                className="h-56 bg-white"
-              />
-              <div className="p-5">
-                {d.badge && (
-                  <span className="sticker mb-2 bg-white text-cocoa">
-                    {d.badge}
-                  </span>
-                )}
-                <h3 className="text-3xl break-words">{d.name}</h3>
-                {d.contents && <p className="mt-1 break-words">{d.contents}</p>}
-                <p className="mt-1 font-display text-2xl">{naira(d.price)}</p>
-                <AddDeal
-                  id={d.slug}
-                  name={d.name}
-                  price={d.price}
-                  className="mt-4 w-full"
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 text-center">
-          <Link
-            href="/bespoke"
-            className="btn border border-cocoa/15 bg-white text-cocoa hover:bg-mango/30"
-          >
-            Need a custom cake or larger spread? Plan a bespoke order →
-          </Link>
-        </div>
-      </Section>
-
-      <Section title="A little of everything, under one roof">
-        <div className="grid items-center gap-8 md:grid-cols-2">
-          <p className="text-xl">
-            Fresh produce, hot meals and sweet things in one stop, so one order
-            covers lunch and the week ahead.
-          </p>
-          <Shot
-            name="brand"
-            alt="Shop floor or team"
-            className="h-72 rounded-3xl bg-[#F7F5F6]"
-          />
-        </div>
-      </Section>
-
-      <div className="relative">
-        <PaperEdge color="#FFB800" />
-        <Section title="Customer reviews" className="bg-mango">
-          <div className="grid gap-4 md:grid-cols-3">
-            {[
-              [
-                "Tunde A.",
-                "TA",
-                "Lekki Phase 1",
-                "Ordered jollof, berry smoothies, and ripe plantain in one bag — everything arrived hot and fresh.",
-              ],
-              [
-                "Chidinma O.",
-                "CO",
-                "Victoria Island",
-                "The meat pies are still flaky when they get here, and the zobo cooler tastes homemade.",
-              ],
-              [
-                "Damilola K.",
-                "DK",
-                "Yaba",
-                "Our Friday office lunch box was a hit. Super easy to order for the whole team.",
-              ],
-            ].map(([name, initials, area, quote]) => (
-              <figure
-                key={name}
-                className="flex flex-col justify-between rounded-3xl border border-cocoa/10 bg-white p-6 shadow-xs"
-              >
-                <div>
-                  <p
-                    className="mb-2 text-sm tracking-widest text-mango"
-                    aria-label="5 out of 5 stars"
-                  >
-                    ★★★★★
-                  </p>
-                  <blockquote className="text-sm leading-relaxed text-cocoa/85">
-                    “{quote}”
-                  </blockquote>
-                </div>
-                <figcaption className="mt-4 flex items-center gap-3 border-t border-cocoa/10 pt-3">
-                  <span className="grid size-9 place-items-center rounded-full bg-blush font-display text-sm font-bold text-pink">
-                    {initials}
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold">{name}</p>
-                    <p className="text-xs text-cocoa/60">{area}</p>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
+        <section className="mt-11 grid overflow-hidden rounded-3xl bg-cocoa text-white md:mt-16 md:rounded-[28px] lg:grid-cols-[1fr_1.25fr]">
+          <div className="relative min-h-70 lg:min-h-95">
+            <Image
+              src="/images/products/birthday-cake-1.jpg"
+              alt="Birthday cake on a stand"
+              fill
+              sizes="(max-width:1023px) 100vw, 500px"
+              className="object-cover"
+            />
           </div>
-          <div className="mt-8 text-center">
+          <div className="px-4.5 py-6 md:px-9 md:py-8.5">
+            <h2 className="text-4xl md:text-[44px]">Feed the crowd</h2>
+            <ul className="mt-5 mb-2">
+              {parties.map((d) => (
+                <li
+                  key={d.slug}
+                  className="grid grid-cols-[1fr_auto_auto] items-center gap-2.5 border-t border-white/22 py-3 md:gap-4"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    {d.image && (
+                      <Shot
+                        name={d.slug}
+                        src={d.image}
+                        alt=""
+                        className="size-14 shrink-0 rounded-xl"
+                      />
+                    )}
+                    <span className="min-w-0 break-words">
+                      <b className="block text-lg leading-tight">{d.name}</b>
+                      <small className="text-sm">
+                        {[d.badge, d.contents].filter(Boolean).join(" · ")}
+                      </small>
+                    </span>
+                  </span>
+                  <span className="text-lg font-extrabold text-mango tabular-nums">
+                    {naira(d.price)}
+                  </span>
+                  <AddButton
+                    line={dealLine(d)}
+                    className="bg-white text-cocoa"
+                  />
+                </li>
+              ))}
+            </ul>
             <Link
               href="/bespoke"
-              className="btn border border-cocoa/15 bg-white text-cocoa hover:bg-mango/30"
+              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:text-mango"
             >
-              Need a custom cake or larger spread? Plan a bespoke order →
+              Need something custom? Plan a bespoke order
             </Link>
           </div>
-        </Section>
+        </section>
       </div>
     </>
   );

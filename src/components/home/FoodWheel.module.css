@@ -1,0 +1,266 @@
+.top {
+  position: relative;
+}
+
+/* Small wave where the hero meets the marquee */
+.edge {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 12px;
+  pointer-events: none;
+  background: var(--bg);
+  transition: background-color 0.7s;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 12V6Q6 0 12 6T24 6V12Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--wave) repeat-x;
+  mask: var(--wave) repeat-x;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  height: 620px;
+  margin-bottom: -14px;
+  background: var(--bg);
+  color: var(--ink);
+  transition:
+    background-color 0.7s,
+    color 0.4s;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='28' viewBox='0 0 120 28'%3E%3Cpath d='M0 0V14Q15 28 30 14T60 14T90 14T120 14V0Z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 27px) no-repeat,
+    var(--wave) 0 100% / 120px 28px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 27px) no-repeat,
+    var(--wave) 0 100% / 120px 28px repeat-x;
+}
+
+.inner {
+  position: relative;
+  height: 100%;
+  max-width: 72rem;
+  margin: auto;
+}
+
+.say {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  top: 50%;
+  width: 560px;
+  transform: translateY(-54%);
+}
+
+.kick,
+.word {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.kick {
+  font-size: 30px;
+  line-height: 1;
+}
+.word {
+  display: flex;
+  align-items: center;
+  height: 1em;
+  margin: 8px 0 10px;
+  font-size: 132px;
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  perspective: 700px;
+}
+.word span {
+  display: inline-block;
+  animation: letter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.line {
+  font-size: 20px;
+  font-weight: 600;
+  animation: line 0.6s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.go {
+  min-height: 52px;
+  margin: 22px 0 14px;
+  padding-inline: 26px;
+  font-size: 16px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.go:hover {
+  opacity: 0.9;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dot {
+  position: relative;
+  width: 38px;
+  height: 44px;
+  cursor: pointer;
+}
+.dot::before,
+.progress {
+  content: "";
+  position: absolute;
+  inset: 19px 3px auto;
+  height: 6px;
+  border-radius: 6px;
+  background: currentColor;
+}
+.dot::before {
+  opacity: 0.35;
+}
+.progress {
+  transform-origin: 0 50%;
+  animation: progress 4.5s linear both;
+}
+
+.spin {
+  --r: 520px;
+  position: absolute;
+  left: 76%;
+  top: calc(436px + var(--r));
+  width: 0;
+  height: 0;
+  animation: enter 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.turn {
+  width: 0;
+  height: 0;
+  transition: transform 1s cubic-bezier(0.6, -0.12, 0.25, 1.1);
+}
+/* The plate. Food marked low is tucked behind it, the rest stands on it. */
+.turn::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--r) * -1);
+  top: calc(var(--r) * -1);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 72%, #fff);
+  transition: background-color 0.7s;
+}
+.seat {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  transform: rotate(var(--angle)) translateY(calc(var(--r) * -1));
+}
+.low {
+  z-index: 1;
+}
+.seat img {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--sink) * -1);
+  width: auto;
+  max-width: none;
+  height: calc(var(--height) * var(--size, 1));
+  transform: translateX(-50%) scale(0.62);
+  transform-origin: 50% 100%;
+  transition: transform 1s cubic-bezier(0.3, 0, 0.2, 1);
+  filter: drop-shadow(0 12px 12px rgb(57 36 45 / 0.22));
+}
+.on img {
+  transform: translateX(-50%);
+}
+
+@media (max-width: 1023px) {
+  .say {
+    width: 46%;
+  }
+  .word {
+    font-size: 11vw;
+  }
+  .spin {
+    left: 78%;
+  }
+  .seat {
+    --size: 0.8;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    height: 600px;
+  }
+  .say {
+    left: 16px;
+    right: 16px;
+    top: 26px;
+    width: auto;
+    transform: none;
+  }
+  .kick {
+    font-size: 24px;
+  }
+  .word {
+    margin: 6px 0;
+    font-size: min(82px, 21vw);
+  }
+  .line {
+    font-size: 17px;
+  }
+  .go {
+    margin: 12px 0 2px;
+  }
+  .dot {
+    width: 26px;
+  }
+  .spin {
+    --r: 330px;
+    left: 50%;
+    top: calc(524px + var(--r));
+  }
+  .seat {
+    --size: 0.56;
+  }
+}
+
+@keyframes letter {
+  from {
+    opacity: 0;
+    transform: rotateX(-90deg) translateY(40%);
+  }
+}
+@keyframes line {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes enter {
+  from {
+    transform: rotate(70deg);
+  }
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* No turning by itself: the bars still change the food. */
+@media (prefers-reduced-motion: reduce) {
+  .edge,
+  .hero,
+  .turn,
+  .turn::before,
+  .seat img {
+    transition: none;
+  }
+  .word span,
+  .line,
+  .spin,
+  .progress {
+    animation: none;
+  }
+}

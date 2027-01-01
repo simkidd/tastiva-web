@@ -8,9 +8,9 @@ const items = [
   "10% off with code TASTE10",
 ];
 
-function Track() {
+function Track({ copy = false }: { copy?: boolean }) {
   return (
-    <div className="flex shrink-0 items-center gap-6 pr-6">
+    <div aria-hidden={copy} className="flex shrink-0 items-center gap-6 pr-6">
       {items.map((text) => (
         <span key={text} className="inline-flex items-center gap-6 whitespace-nowrap">
           <span>{text}</span>
@@ -24,12 +24,16 @@ function Track() {
 export function Marquee() {
   return (
     <div
+      role="group"
       aria-label="Highlights"
-      className="marquee overflow-hidden border-y border-cocoa/15 bg-cocoa py-3 font-display text-sm font-bold tracking-wider text-white uppercase sm:text-base"
+      className="marquee overflow-hidden bg-cocoa pt-3 pb-5 font-display text-sm font-bold tracking-wider text-white uppercase sm:text-base"
     >
       <div className="marquee-track">
+        {/* Four, so the loop has no gap on a very wide screen. */}
         <Track />
-        <Track />
+        <Track copy />
+        <Track copy />
+        <Track copy />
       </div>
     </div>
   );

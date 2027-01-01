@@ -11,7 +11,7 @@ const faqs = [
 export default function Page() {
   return (
     <>
-      <PageHead title="FAQs" sub="Quick answers" tone="bg-mango" />
+      <PageHead title="FAQs" sub="Quick answers" art="question" />
       <div className="mx-auto max-w-2xl space-y-3 px-4 py-8">
         {faqs.map(([q, a]) => <details key={q} className={card}><summary className="min-h-8 cursor-pointer font-bold">{q}</summary><p className="mt-2">{a}</p></details>)}
         <p className="text-center">Still stuck? <Link href="/contact" className="font-bold underline">Contact us</Link></p>

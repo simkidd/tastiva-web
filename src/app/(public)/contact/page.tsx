@@ -17,8 +17,7 @@ export default async function ContactPage() {
       <PageHead
         title="Say hello"
         sub="Questions about an order, party catering, or feedback — we’re always happy to hear from you."
-        eyebrow="Customer care"
-        tone="bg-grape text-white"
+        art="chat"
       />
       <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1fr_21rem]">
         <ContactForm />

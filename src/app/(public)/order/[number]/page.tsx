@@ -13,8 +13,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
       <PageHead
         title="Order received"
         sub="We’ve received your order and our counters are preparing it now."
-        eyebrow="Thank you"
-        tone="bg-leaf text-white"
+        art="receipt"
       />
       <div className="mx-auto max-w-xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
         <OrderView number={number} />

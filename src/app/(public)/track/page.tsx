@@ -16,7 +16,7 @@ export default async function Track({
       <PageHead
         title="Where’s my order?"
         sub="Follow it from our counter straight to your door."
-        eyebrow="Live status"
+        art="pin"
       />
       <div className="mx-auto max-w-xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
         <form action="/track" className={`${card} flex flex-col gap-2.5 sm:flex-row`}>

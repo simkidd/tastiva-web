@@ -27,7 +27,8 @@ export function CartView() {
         <PageHead
           title="Your bag"
           sub="Check it, then check out."
-          tone="bg-mango text-cocoa"
+          art="bag"
+          slim
         />
         <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
           <div className={`${card} space-y-4 py-10`}>
@@ -55,7 +56,8 @@ export function CartView() {
       <PageHead
         title="Your bag"
         sub={`${itemCount} ${itemCount === 1 ? "item" : "items"} ready for checkout.`}
-        tone="bg-mango text-cocoa"
+        art="bag"
+        slim
       />
       <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-3">

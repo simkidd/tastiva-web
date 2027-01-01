@@ -12,6 +12,7 @@ export default async function Page() {
     <Doc
       title="Delivery"
       sub="Fees, dispatch windows and pickup options across Lagos."
+      art="scooter"
       sections={[
         ...delivery.map((d): [string, string] => [
           d.label,

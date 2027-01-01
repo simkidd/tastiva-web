@@ -8,6 +8,7 @@ export default function Page() {
     <Doc
       title="Terms and conditions"
       sub="The basics of ordering with Tastiva."
+      art="paper"
       sections={[
         ["Orders", "An order is accepted once we confirm it. We may decline an order if an item is unavailable and will refund any payment taken."],
         ["Prices", "Prices are listed in Nigerian Naira (₦). Applicable delivery fees are shown clearly before you pay."],

@@ -32,7 +32,7 @@ export default async function PaymentReturnPage({
 
   return (
     <>
-      <PageHead title="Payment status" sub={message} tone="bg-cocoa text-white" />
+      <PageHead title="Payment status" sub={message} art="coins" />
       <div className="mx-auto max-w-md px-4 py-10 text-center sm:px-6">
         <div className={`${card} space-y-4`}>
           <p className="text-sm text-cocoa/75">{message}</p>

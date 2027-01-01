@@ -1,19 +1,22 @@
+import type { PageArt } from "./page-art";
 import { card, PageHead } from "./ui";
 
 export function Doc({
   title,
   sub,
+  art,
   sections,
   draft = false,
 }: {
   title: string;
   sub: string;
+  art: PageArt;
   sections: [string, string][];
   draft?: boolean;
 }) {
   return (
     <>
-      <PageHead title={title} sub={sub} tone="bg-grape text-white" />
+      <PageHead title={title} sub={sub} art={art} slim />
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
         <div className="space-y-4">
           {sections.map(([h, body], i) => (

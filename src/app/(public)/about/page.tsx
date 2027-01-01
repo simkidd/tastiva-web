@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "About" };
 export default function About() {
   return (
     <>
-      <PageHead title="A little taste of everything." sub="About Tastiva" />
+      <PageHead title="A little taste of everything." sub="About Tastiva" art="shop" />
       <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
         <div className="grid items-center gap-8 md:grid-cols-2">
           <div><h2 className="text-5xl text-pink">Why one shop for all of it?</h2><p className="mt-4 text-lg leading-relaxed">Lunch, the fruit run and something sweet usually mean three stops. Tastiva brings them together.</p></div>

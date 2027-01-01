@@ -86,7 +86,8 @@ export function CheckoutView() {
         <PageHead
           title="Checkout"
           sub="A few details and you’re done."
-          tone="bg-cocoa text-white"
+          art="card"
+          slim
         />
         <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
           <div className={`${card} space-y-4 py-10`}>
@@ -146,7 +147,8 @@ export function CheckoutView() {
       <PageHead
         title="Checkout"
         sub="A few details and you’re done."
-        tone="bg-cocoa text-white"
+        art="card"
+        slim
       />
       <form
         noValidate

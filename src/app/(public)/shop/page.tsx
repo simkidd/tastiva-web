@@ -39,8 +39,9 @@ export default async function Shop({
       <PageHead
         title={title}
         sub={sub}
-        eyebrow={activeCategory ? "Counter" : f.q ? "Search" : "Full menu"}
-        tone="bg-cocoa text-white"
+        foods={activeCategory ? [activeCategory.slug] : ["treats", "meals", "sips"]}
+        bg={activeCategory?.tint ?? "#FFE69B"}
+        slim
       />
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">

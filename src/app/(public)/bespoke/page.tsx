@@ -35,8 +35,8 @@ export default function BespokePage() {
       <PageHead
         title="Bespoke orders"
         sub="Custom cakes, office spreads, event platters and curated hampers — tailored to your table."
-        eyebrow="Made to order"
-        tone="bg-mango text-cocoa"
+        art="gift"
+        slim
       />
 
       <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">

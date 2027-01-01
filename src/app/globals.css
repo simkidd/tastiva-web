@@ -135,6 +135,17 @@
       var(--wave-bottom) 0 100% / 120px 28px repeat-x;
   }
 
+  /* Coloured page header with a wavy bottom */
+  .wave-foot {
+    --wave-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='28' viewBox='0 0 120 28'%3E%3Cpath d='M0 0V14Q15 28 30 14T60 14T90 14T120 14V0Z'/%3E%3C/svg%3E");
+    -webkit-mask:
+      linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 27px) no-repeat,
+      var(--wave-bottom) 0 100% / 120px 28px repeat-x;
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 27px) no-repeat,
+      var(--wave-bottom) 0 100% / 120px 28px repeat-x;
+  }
+
   /* 2. Serrated thermal receipt bottom edge (true transparent mask teeth) */
   .receipt-edge {
     position: relative;

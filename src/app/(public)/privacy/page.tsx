@@ -8,6 +8,7 @@ export default function Page() {
     <Doc
       title="Privacy policy"
       sub="How we handle your personal details."
+      art="lock"
       sections={[
         ["What we collect", "Your name, phone number, email, delivery address and order details."],
         ["Why we use it", "To prepare, deliver and support your orders. Marketing updates require your separate consent."],

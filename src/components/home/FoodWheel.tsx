@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import css from "./FoodWheel.module.css";
 
 type Food = {
@@ -89,6 +89,10 @@ const start: Wheel = {
 /** Homepage hero. `children` sits above it and shares its colour at the join. */
 export function FoodWheel({ children }: { children?: ReactNode }) {
   const [{ step, seats }, setWheel] = useState(start);
+  // The bar waits for this code, or on a slow phone it could fill unheard and
+  // the wheel would never turn.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const current = seats[step % SEATS] ?? 0;
   const food = foods[current];
 
@@ -136,7 +140,7 @@ export function FoodWheel({ children }: { children?: ReactNode }) {
                   onClick={() => show(i)}
                 >
                   {/* The wheel turns when this bar has filled. */}
-                  {i === current && (
+                  {ready && i === current && (
                     <span
                       className={css.progress}
                       onAnimationEnd={() => show((i + 1) % foods.length)}

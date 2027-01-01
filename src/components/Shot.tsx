@@ -2,14 +2,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import Image from "next/image";
 
-/** Shows public/images/<name>.webp, .png, or .jpg when present (checked at build time). */
+/** Shows `src`, or public/images/<name>.webp, .png, or .jpg when present (checked at build time). */
 export function Shot({
   name,
+  src,
   alt,
   className = "",
   contain = false,
 }: {
   name: string;
+  /** An uploaded photo, used before the files. */
+  src?: string;
   alt: string;
   className?: string;
   contain?: boolean;
@@ -25,9 +28,9 @@ export function Shot({
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      {ext ? (
+      {src || ext ? (
         <Image
-          src={`/images/${name}.${ext}`}
+          src={src ?? `/images/${name}.${ext}`}
           alt={alt}
           fill
           sizes="(max-width:768px) 90vw, 33vw"

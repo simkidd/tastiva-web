@@ -1,5 +1,6 @@
 import {
   Boxes,
+  BadgePercent,
   ChartColumn,
   ClipboardList,
   History,
@@ -33,6 +34,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
     label: "Catalogue",
     items: [
       { label: "Products", section: "products", icon: Package },
+      { label: "Deals", section: "deals", icon: BadgePercent },
       { label: "Inventory", section: "inventory", icon: Boxes },
       { label: "Categories", section: "categories", icon: Tags },
     ],

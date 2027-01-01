@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { categories, listProducts } from "@/lib/catalog";
 import { API_URL } from "@/lib/api";
 import { naira } from "@/lib/pricing";
+import { getDeals } from "@/lib/deals";
 import { getStorefront } from "@/lib/storefront";
 import { Craving } from "@/components/Craving";
 import { Grid } from "@/components/ProductCard";
@@ -18,21 +19,21 @@ const hero = {
   bakes: "Hands breaking warm bread",
   treats: "Man biting a brownie",
 };
-const deals = [
-  ["deal-lunch", "Lunch and a sip", 6500, "bg-mango text-cocoa"],
-  ["deal-friday", "Friday box", 7500, "bg-grape text-white"],
-  ["deal-market", "Market basket", 12000, "bg-[#DDF0C8] text-cocoa"],
-] as const;
+const dealTones = [
+  "bg-mango text-cocoa",
+  "bg-grape text-white",
+  "bg-[#DDF0C8] text-cocoa",
+];
 const steps = [
   ["browse", "Browse", "Pick from all five counters."],
   ["order", "Order", "Add to your bag and check out."],
   ["enjoy", "Enjoy", "Open the box and dig in."],
 ];
-const parties = [
-  ["office", "Office lunch", 45000, "Serves 10", "bg-[#FF9F45] text-cocoa"],
-  ["game", "Game night", 30000, "Serves 6", "bg-mango text-cocoa"],
-  ["birthday", "Birthday box", 38000, "Serves 8", "bg-[#FF9DC2] text-cocoa"],
-] as const;
+const partyTones = [
+  "bg-[#FF9F45] text-cocoa",
+  "bg-mango text-cocoa",
+  "bg-[#FF9DC2] text-cocoa",
+];
 
 const bannerTones = [
   "bg-mango text-cocoa",
@@ -95,10 +96,13 @@ function Banner({
 export default async function Home() {
   // With an API, build the page per visit so staff changes show straight away.
   if (API_URL) await connection();
-  const [items, { banners }] = await Promise.all([
+  const [items, { banners }, bundles] = await Promise.all([
     listProducts(),
     getStorefront(),
+    getDeals(),
   ]);
+  const deals = bundles.filter((d) => d.kind === "DEAL");
+  const parties = bundles.filter((d) => d.kind === "PARTY");
   return (
     <>
       <div className="relative">
@@ -119,9 +123,11 @@ export default async function Home() {
           <Link href="/shop" className="btn bg-mango text-cocoa">
             Order now
           </Link>
-          <a href="#deals" className="btn bg-white text-pink">
-            View deals
-          </a>
+          {deals.length > 0 && (
+            <a href="#deals" className="btn bg-white text-pink">
+              View deals
+            </a>
+          )}
         </div>
         <div className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto px-4 pt-4 [justify-content:safe_center]">
           {categories.map((c) => (
@@ -178,34 +184,48 @@ export default async function Home() {
         <Craving items={items} />
       </Section>
 
-      <div id="deals">
-        <Section title="Deals that make sense">
-          <div className="grid gap-4 md:grid-cols-3">
-            {deals.map(([id, name, price, tone]) => (
-              <div key={id} className="flex flex-col drop-shadow-xs">
-                <div
-                  className={`ticket-top-cut flex flex-1 flex-col overflow-hidden rounded-t-3xl ${tone}`}
-                >
-                  <Shot
-                    name={id}
-                    alt={`${name} bundle`}
-                    className="h-52 bg-white"
-                  />
-                  <div className="p-6 pb-5">
-                    <h3 className="text-4xl">{name}</h3>
+      {deals.length > 0 && (
+        <div id="deals">
+          <Section title="Deals that make sense">
+            <div className="grid gap-4 md:grid-cols-3">
+              {deals.map((d, i) => {
+                const tone = dealTones[i % dealTones.length];
+                return (
+                  <div key={d.slug} className="flex flex-col drop-shadow-xs">
+                    <div
+                      className={`ticket-top-cut flex flex-1 flex-col overflow-hidden rounded-t-3xl ${tone}`}
+                    >
+                      <Shot
+                        name={d.slug}
+                        src={d.image}
+                        alt={`${d.name} bundle`}
+                        className="h-52 bg-white"
+                      />
+                      <div className="p-6 pb-5">
+                        {d.badge && (
+                          <span className="sticker mb-2 bg-white text-cocoa">
+                            {d.badge}
+                          </span>
+                        )}
+                        <h3 className="text-4xl break-words">{d.name}</h3>
+                        {d.contents && (
+                          <p className="mt-2 break-words">{d.contents}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div
+                      className={`ticket-bottom-cut flex flex-col gap-3 rounded-b-3xl border-t-2 border-dashed border-cocoa/20 p-6 pt-5 ${tone}`}
+                    >
+                      <p className="font-display text-3xl">{naira(d.price)}</p>
+                      <AddDeal id={d.slug} name={d.name} price={d.price} />
+                    </div>
                   </div>
-                </div>
-                <div
-                  className={`ticket-bottom-cut flex flex-col gap-3 rounded-b-3xl border-t-2 border-dashed border-cocoa/20 p-6 pt-5 ${tone}`}
-                >
-                  <p className="font-display text-3xl">{naira(price)}</p>
-                  <AddDeal id={id} name={name} price={price} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </div>
+                );
+              })}
+            </div>
+          </Section>
+        </div>
+      )}
 
       <Section title="Browse then order" className="bg-[#F7F5F6]/90">
         <ol className="grid gap-4 md:grid-cols-3">
@@ -286,23 +306,30 @@ export default async function Home() {
 
       <Section title="Feed the crowd" className="bg-[#F7F5F6]/90">
         <div className="grid gap-4 md:grid-cols-3">
-          {parties.map(([id, name, price, serves, tone]) => (
-            <div key={id} className={`overflow-hidden rounded-3xl ${tone}`}>
+          {parties.map((d, i) => (
+            <div
+              key={d.slug}
+              className={`overflow-hidden rounded-3xl ${partyTones[i % partyTones.length]}`}
+            >
               <Shot
-                name={`party-${id}`}
-                alt={`${name} photography`}
+                name={d.slug}
+                src={d.image}
+                alt={`${d.name} photography`}
                 className="h-56 bg-white"
               />
               <div className="p-5">
-                <span className="sticker mb-2 bg-white text-cocoa">
-                  {serves}
-                </span>
-                <h3 className="text-3xl">{name}</h3>
-                <p className="mt-1 font-display text-2xl">{naira(price)}</p>
+                {d.badge && (
+                  <span className="sticker mb-2 bg-white text-cocoa">
+                    {d.badge}
+                  </span>
+                )}
+                <h3 className="text-3xl break-words">{d.name}</h3>
+                {d.contents && <p className="mt-1 break-words">{d.contents}</p>}
+                <p className="mt-1 font-display text-2xl">{naira(d.price)}</p>
                 <AddDeal
-                  id={`party-${id}`}
-                  name={name}
-                  price={price}
+                  id={d.slug}
+                  name={d.name}
+                  price={d.price}
                   className="mt-4 w-full"
                 />
               </div>

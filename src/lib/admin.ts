@@ -7,6 +7,7 @@ import { pageOf } from "./page-of";
 const all = [
   "orders",
   "products",
+  "deals",
   "categories",
   "inventory",
   "delivery",
@@ -23,6 +24,7 @@ export const roles = {
   STORE_MANAGER: [
     "orders",
     "products",
+    "deals",
     "categories",
     "inventory",
     "reports",
@@ -310,7 +312,9 @@ export async function restoreProduct(slug: string) {
   else await setArchived(slug, false);
 }
 export const categoryName = (slug: string) =>
-  categories.find((c) => c.slug === slug)?.name ?? slug;
+  slug === "bundles"
+    ? "Deals"
+    : (categories.find((c) => c.slug === slug)?.name ?? slug);
 /** `stock` is null when the product is not counted. */
 export type StockItem = {
   slug: string;
@@ -369,7 +373,7 @@ export async function saveOptions(
   return next;
 }
 export async function uploadImage(
-  p: AdminProduct,
+  p: { slug: string },
   file: File,
 ): Promise<string> {
   if (!API_URL) throw new Error("Connect the API to upload images");

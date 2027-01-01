@@ -31,6 +31,8 @@ const actions: Record<string, Say> = {
     `Changed the sizes and add-ons of ${p.slug}`,
   "POST /products/:slug/restore": (p) => `Restored the product ${p.slug}`,
   "DELETE /products/:slug": (p) => `Archived the product ${p.slug}`,
+  "POST /deals": (_, b) => `Added the deal ${b.name}`,
+  "PATCH /deals/:slug": (p, b) => `Edited the deal ${b.name ?? p.slug}`,
   "PUT /inventory/:slug": (p, b) => `Set the stock of ${p.slug} to ${b.stock}`,
   "PATCH /categories/:slug": (p) => `Edited the category ${p.slug}`,
   "PATCH /checkout/delivery/:id": (p) => `Edited ${p.id} delivery`,

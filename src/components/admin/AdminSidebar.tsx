@@ -17,7 +17,7 @@ type Props = {
 };
 
 const row =
-  "flex min-h-10 items-center gap-3 lg:min-h-9 rounded-xl px-3 text-sm font-bold transition-colors";
+  "flex min-h-10 items-center gap-3 lg:min-h-8.5 rounded-xl px-3 text-sm font-bold transition-colors";
 
 /** Sidebar contents, shared by the fixed desktop sidebar and the slide-in phone menu. */
 export function AdminSidebar({
@@ -80,7 +80,7 @@ export function AdminSidebar({
                 className={
                   collapsed
                     ? "sr-only"
-                    : "mb-1 px-3 text-xs font-bold text-white/55"
+                    : "mb-0.5 px-3 text-xs font-bold text-white/55"
                 }
               >
                 {g.label}

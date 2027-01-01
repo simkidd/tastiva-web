@@ -5,22 +5,54 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const KEY = "tastiva-promo-seen";
+const COOKIE_KEY = "tastiva-cookies"; // set by CookieBanner once answered
+const SCROLL_PX = 400;
 // Pages where it would interrupt someone paying or filling in a form.
-const quiet = ["/cart", "/checkout", "/contact", "/bespoke"];
+const quiet = ["/cart", "/checkout", "/contact", "/bespoke", "/payment", "/order"];
+
+// True while a menu, search or bag is open, or someone is typing.
+const isBusy = () =>
+  !!document.querySelector('dialog[open], [role="dialog"]') ||
+  !!document.activeElement?.matches("input, textarea, select");
 
 export function PromoPopup() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (quiet.includes(pathname)) return;
-    try {
-      if (localStorage.getItem(KEY)) return;
-    } catch {
-      return;
-    }
-    const timer = setTimeout(() => setOpen(true), 2500);
-    return () => clearTimeout(timer);
+    if (quiet.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return;
+
+    // Opens once the cookie notice is answered and the visitor scrolls down a little.
+    let from = window.scrollY;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const stop = () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+    };
+
+    const onScroll = () => {
+      try {
+        if (localStorage.getItem(KEY)) return stop();
+        if (!localStorage.getItem(COOKIE_KEY)) {
+          from = window.scrollY;
+          return;
+        }
+      } catch {
+        return stop();
+      }
+      from = Math.min(from, window.scrollY);
+      if (timer || window.scrollY - from < SCROLL_PX) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (isBusy() || window.scrollY - from < SCROLL_PX) return;
+        stop();
+        setOpen(true);
+      }, 700);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return stop;
   }, [pathname]);
 
   const dismiss = () => {

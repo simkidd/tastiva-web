@@ -1,36 +1,50 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import type { PageArt } from "./page-art";
-import { card, PageHead } from "./ui";
+import { PageHead } from "./ui";
 
+const policies = [
+  ["/returns", "Returns"],
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+];
+
+/** A policy page, with links to the others. */
 export function Doc({
   title,
-  sub,
+  path,
   art,
   sections,
-  draft = false,
 }: {
   title: string;
-  sub: string;
+  path: string;
   art: PageArt;
-  sections: [string, string][];
-  draft?: boolean;
+  sections: [string, ReactNode][];
 }) {
   return (
     <>
-      <PageHead title={title} sub={sub} art={art} slim />
-      <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="space-y-4">
-          {sections.map(([h, body], i) => (
-            <section key={h} className={card}>
-              <div className="mb-2 flex items-center gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blush font-display text-xs font-bold text-pink">
-                  {i + 1}
-                </span>
-                <h2 className="text-2xl sm:text-3xl">{h}</h2>
-              </div>
-              <p className="text-sm leading-relaxed text-cocoa/80 sm:text-base">{body}</p>
+      <PageHead title={title} art={art} slim />
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-6 pb-16 md:px-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 lg:pt-9">
+        <nav aria-label="Policies" className="flex gap-1 lg:flex-col">
+          {policies.map(([href, name]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={href === path ? "page" : undefined}
+              className="flex min-h-11 items-center rounded-xl px-3.5 font-bold hover:bg-[#F3EBE8] aria-[current]:bg-cocoa aria-[current]:text-white"
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <article className="max-w-[65ch] space-y-8">
+          {sections.map(([heading, body]) => (
+            <section key={heading}>
+              <h2 className="text-[28px]">{heading}</h2>
+              <p className="mt-2 leading-relaxed">{body}</p>
             </section>
           ))}
-        </div>
+        </article>
       </div>
     </>
   );

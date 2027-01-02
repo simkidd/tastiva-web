@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { categories } from "@/lib/catalog";
-import { WhatsAppLink } from "./WhatsAppLink";
+import { SocialLinks } from "./SocialLinks";
 
 const careLinks = [
   ["Track order", "/track"],
@@ -18,47 +18,6 @@ const companyLinks = [
   ["Terms of use", "/terms"],
 ] as const;
 
-const socials = [
-  {
-    name: "Instagram",
-    href: "https://instagram.com",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect width="20" height="20" x="2" y="2" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-  },
-  {
-    name: "X",
-    href: "https://x.com",
-    icon: (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 4l16 16M20 4L4 20" />
-      </svg>
-    ),
-  },
-  {
-    name: "TikTok",
-    href: "https://tiktok.com",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
-      </svg>
-    ),
-  },
-  {
-    name: "WhatsApp",
-    href: null,
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
-      </svg>
-    ),
-  },
-];
-
 export function Footer() {
   return (
     <footer className="bg-cocoa text-white">
@@ -71,25 +30,8 @@ export function Footer() {
             <p className="max-w-xs text-sm leading-relaxed text-white/75">
               Fresh produce, hot meals, chilled sips, warm bakes and sweet treats — all in one stop.
             </p>
-            <div className="flex items-center gap-2.5 pt-1">
-              {socials.map((s) => {
-                const props = {
-                  target: "_blank",
-                  rel: "noreferrer",
-                  "aria-label": `Tastiva on ${s.name}`,
-                  className:
-                    "grid size-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-white/85 transition-colors hover:border-mango hover:bg-mango hover:text-cocoa",
-                };
-                return s.href ? (
-                  <a key={s.name} href={s.href} {...props}>
-                    {s.icon}
-                  </a>
-                ) : (
-                  <WhatsAppLink key={s.name} {...props}>
-                    {s.icon}
-                  </WhatsAppLink>
-                );
-              })}
+            <div className="pt-1">
+              <SocialLinks />
             </div>
           </div>
 

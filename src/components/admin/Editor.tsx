@@ -3,8 +3,7 @@ import { useState } from "react";
 import { Pencil, Plus, Search } from "lucide-react";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { usePages, useSettled } from "@/hooks/usePages";
-import { idOf, listRows, type Kind, type Row } from "@/lib/admin-settings";
-import { lagosDay } from "@/lib/admin";
+import { codeState, idOf, listRows, type Kind, type Row } from "@/lib/admin-settings";
 import { naira } from "@/lib/pricing";
 import { input } from "@/components/ui";
 import { AdminHead } from "./AdminHead";
@@ -33,13 +32,7 @@ const minimum = (r: Row) =>
   Number(r.minimum) ? naira(Number(r.minimum)) : "None";
 
 function CodeStatus({ row: r }: { row: Row }) {
-  const text = !r.active
-    ? "Off"
-    : r.lastDay && String(r.lastDay) < lagosDay(0)
-      ? "Expired"
-      : Number(r.used) >= Number(r.usageLimit)
-        ? "Used up"
-        : "Active";
+  const text = codeState(r);
   return <Pill on={text === "Active"}>{text}</Pill>;
 }
 

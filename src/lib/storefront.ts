@@ -33,8 +33,32 @@ export const standardDetails: Settings = {
 export const whatsappLink = (number: string) =>
   `https://wa.me/${number.replace(/\D/g, "").replace(/^0/, "234")}`;
 
+const KEY = "tastiva-admin-announcement";
+/** Without an API, staff can only change the announcement, and only in this browser. */
+export const sampleAnnouncement = () =>
+  typeof window === "undefined" ? "" : (localStorage.getItem(KEY) ?? "");
+/** `current` is every detail the API has now, because it saves them all together. */
+export async function saveAnnouncement(text: string, current?: Settings) {
+  if (!API_URL) localStorage.setItem(KEY, text);
+  else if (current) {
+    const { phone, whatsapp, email, address, hours } = current;
+    await api(
+      "/storefront/settings",
+      { announcement: text, phone, whatsapp, email, address, hours },
+      "PUT",
+    );
+  }
+}
+
 export async function getStorefront(): Promise<Storefront> {
-  if (!API_URL) return { settings: standardDetails, banners: [] };
+  if (!API_URL)
+    return {
+      settings: {
+        ...standardDetails,
+        announcement: sampleAnnouncement() || standardDetails.announcement,
+      },
+      banners: [],
+    };
   try {
     const { settings: s, banners } = (await api<Storefront>("/storefront"))
       .data;

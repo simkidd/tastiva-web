@@ -1,7 +1,7 @@
 // Mock order adapter. Replace with API calls; the server must recalculate every amount.
 import { totals, type Delivery, type Discount, type Line } from "./pricing";
 import type { CheckoutForm } from "./schema";
-import { listRows } from "./admin-settings";
+import { codeState, listRows } from "./admin-settings";
 import { api, API_URL } from "./api";
 export type Order = {
   number: string;
@@ -30,9 +30,15 @@ export async function getCheckoutConfig(): Promise<{ delivery: Delivery[] }> {
 export async function checkDiscount(code: string): Promise<Discount> {
   if (API_URL)
     return (await api<Discount>("/discounts/validate", { code })).data;
-  if (code.trim().toUpperCase() !== "TASTE10")
+  const wanted = code.trim().toUpperCase();
+  const row = (await listRows("discounts")).data.find((r) => r.code === wanted);
+  if (!row || codeState(row) !== "Active")
     throw new Error("That code isn't valid");
-  return { code: "TASTE10", percent: 10, minimum: 5000 };
+  return {
+    code: wanted,
+    percent: Number(row.percent),
+    minimum: Number(row.minimum),
+  };
 }
 const KEY = "tastiva-orders";
 const read = (): Order[] => {

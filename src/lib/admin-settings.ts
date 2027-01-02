@@ -1,6 +1,7 @@
 // Settings adapter. Without an API it keeps DEVELOPMENT SAMPLE DATA in this browser.
 import { api, API_URL, type Meta } from "./api";
 import { pageOf } from "./page-of";
+import { lagosNow } from "./shop-rules";
 export type Row = Record<string, string | number | boolean | null>;
 export type Kind = "categories" | "delivery" | "discounts" | "staff";
 const samples: Record<Kind, Row[]> = {
@@ -97,6 +98,15 @@ export async function updateRow(k: Kind, id: string, changes: Row) {
     read(k).map((r) => (idOf(k, r) === id ? { ...r, ...changes } : r)),
   );
 }
+/** Whether customers can use a discount code today. */
+export const codeState = (r: Row) =>
+  !r.active
+    ? "Off"
+    : r.lastDay && String(r.lastDay) < lagosNow().date
+      ? "Expired"
+      : Number(r.used) >= Number(r.usageLimit)
+        ? "Used up"
+        : "Active";
 export async function addDiscount(row: Row) {
   if (API_URL) {
     await api("/discounts", row);

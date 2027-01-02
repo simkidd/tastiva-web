@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { AdminHead, ListState } from "@/components/admin/AdminHead";
 import { EditorPanel } from "@/components/admin/EditorPanel";
 import { Pill } from "@/components/admin/Pill";
+import { SaveBar } from "@/components/admin/SaveBar";
+import { Switch } from "@/components/admin/Switch";
 import { card, input } from "@/components/ui";
 import {
   rulesKey,
@@ -365,13 +367,6 @@ function Rules({ saved, now }: { saved: ShopRules; now: Moment }) {
     );
   };
 
-  useEffect(() => {
-    if (!changed) return;
-    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [changed]);
-
   // Same-day orders can't outlast a day that closes sooner, so say which one.
   const soonest = draft.days.findIndex(
     (d) => d.open && d.to && d.to < draft.orderBefore,
@@ -393,17 +388,13 @@ function Rules({ saved, now }: { saved: ShopRules; now: Moment }) {
                   className="grid min-h-16 grid-cols-[1fr_auto] items-center gap-x-4 py-2 text-sm sm:grid-cols-[7rem_6.5rem_1fr]"
                 >
                   <b className="text-[15px]">{dayNames[i]}</b>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-bold">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-label={`${dayNames[i]} open`}
-                      checked={d.open}
-                      onChange={(e) => changeDay(i, { open: e.target.checked })}
-                      className="relative h-6 w-10.5 shrink-0 cursor-pointer appearance-none rounded-full bg-cocoa/45 transition-colors before:absolute before:top-0.75 before:left-0.75 before:size-4.5 before:rounded-full before:bg-white before:transition-transform checked:bg-leaf checked:before:translate-x-4.5 motion-reduce:before:transition-none"
-                    />
+                  <Switch
+                    label={`${dayNames[i]} open`}
+                    checked={d.open}
+                    onChange={(open) => changeDay(i, { open })}
+                  >
                     {d.open ? "Open" : "Closed"}
-                  </label>
+                  </Switch>
                   {d.open ? (
                     <span className="flex items-center gap-2 max-sm:col-span-2 max-sm:*:[input]:flex-1 sm:justify-end">
                       <Time
@@ -543,35 +534,15 @@ function Rules({ saved, now }: { saved: ShopRules; now: Moment }) {
       </div>
 
       {changed && (
-        <div className="sticky bottom-3 z-10 flex items-center justify-end gap-2.5 max-sm:has-[[role=alert]]:flex-wrap rounded-2xl border border-cocoa/15 bg-white p-3 shadow-lg sm:pl-5">
-          {problem ? (
-            <p role="alert" className="mr-auto text-sm font-bold text-berry max-sm:w-full">
-              {problem}
-            </p>
-          ) : (
-            <p role="status" className="mr-auto min-w-0 text-sm font-bold">
-              Changes not saved
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(saved);
-              setProblem("");
-            }}
-            className={plainButton}
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            disabled={store.isPending}
-            onClick={save}
-            className="btn shrink-0 bg-pink whitespace-nowrap text-white hover:bg-pink/90"
-          >
-            Save changes
-          </button>
-        </div>
+        <SaveBar
+          problem={problem}
+          saving={store.isPending}
+          onUndo={() => {
+            setDraft(saved);
+            setProblem("");
+          }}
+          onSave={save}
+        />
       )}
     </>
   );

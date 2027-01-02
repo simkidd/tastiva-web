@@ -15,12 +15,22 @@ type Session = {
   setUser: (u: User | null) => void;
   setAddresses: (a: Address[]) => void;
 };
+/**
+ * Tells proxy.ts whether to open the account pages or the sign-in page. It holds no
+ * details and grants nothing. It lasts as long as the API's own sign-in, 30 days.
+ */
+export function markSignedIn(on: boolean) {
+  document.cookie = `tastiva_account=${on ? 1 : ""}; path=/; SameSite=Lax; max-age=${on ? 30 * 86400 : 0}`;
+}
 export const useSession = create<Session>()(
   persist(
     (set) => ({
       user: null,
       addresses: [],
-      setUser: (user) => set(user ? { user } : { user: null, addresses: [] }),
+      setUser: (user) => {
+        markSignedIn(!!user);
+        set(user ? { user } : { user: null, addresses: [] });
+      },
       setAddresses: (addresses) => set({ addresses }),
     }),
     { name: "tastiva-session", skipHydration: true },

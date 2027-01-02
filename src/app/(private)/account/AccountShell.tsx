@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { signOut, useSession } from "@/lib/auth";
+import { SIGN_IN_ENDED } from "@/lib/api";
+import { markSignedIn, signOut, useSession } from "@/lib/auth";
+import { accountSignInPage } from "@/lib/next-page";
 import { card, PageHead } from "@/components/ui";
 import { VerifyNotice } from "@/components/VerifyNotice";
 
@@ -18,14 +20,25 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, setUser } = useSession();
   const [ready, setReady] = useState(false);
+  const leaving = useRef(false);
 
   useEffect(() => {
     void Promise.resolve(useSession.persist.rehydrate()).then(() => setReady(true));
   }, []);
 
   useEffect(() => {
-    if (ready && !user) router.replace("/login");
-  }, [ready, user, router]);
+    const ended = () => setUser(null);
+    window.addEventListener(SIGN_IN_ENDED, ended);
+    return () => window.removeEventListener(SIGN_IN_ENDED, ended);
+  }, [setUser]);
+
+  // proxy.ts turns signed-out visitors away before this page loads. This is for a
+  // sign-in that ends while the page is open.
+  useEffect(() => {
+    if (!ready || leaving.current) return;
+    markSignedIn(!!user);
+    if (!user) router.replace(accountSignInPage(pathname));
+  }, [ready, user, router, pathname]);
 
   if (!user) {
     return (
@@ -45,8 +58,10 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const leave = async () => {
     try {
       await signOut();
+      leaving.current = true;
       setUser(null);
-      toast.success("Signed out");
+      // A full page load, so none of this customer's details stay in memory.
+      window.location.replace("/login");
     } catch (e) {
       toast.error((e as Error).message);
     }

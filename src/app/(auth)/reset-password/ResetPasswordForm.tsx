@@ -8,6 +8,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { card, input } from "@/components/ui";
 import { api, API_URL } from "@/lib/api";
+import { useSession } from "@/lib/auth";
 
 const schema = z.object({
   password: z
@@ -43,6 +44,7 @@ export function ResetPasswordForm() {
     try {
       await api("/auth/reset-password", { token, password });
       toast.success("Password changed. Please sign in.");
+      useSession.getState().setUser(null);
       router.replace("/login");
     } catch (e) {
       toast.error((e as Error).message);

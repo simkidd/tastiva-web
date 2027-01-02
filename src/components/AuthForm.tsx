@@ -1,22 +1,39 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { forgotPassword, signIn, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/api";
+import { nextAccountPage } from "@/lib/next-page";
 import { card, input } from "./ui";
 
 type Mode = "login" | "register" | "forgot";
 type V = { name: string; email: string; password: string };
 
+// A full page load, so nothing kept from before signing in is shown.
+const openAccount = () =>
+  window.location.replace(
+    nextAccountPage(new URLSearchParams(window.location.search).get("next")),
+  );
+
 export function AuthForm({ mode }: { mode: Mode }) {
-  const router = useRouter();
   const setUser = useSession((s) => s.setUser);
   const [showPw, setShowPw] = useState(false);
+
+  // Someone still signed in can lose the cookie that proxy.ts looks for. Put it back.
+  useEffect(() => {
+    if (mode === "forgot") return;
+    void Promise.resolve(useSession.persist.rehydrate()).then(() => {
+      const { user } = useSession.getState();
+      if (!user) return;
+      setUser(user);
+      // Without cookies the account page would only send them back here.
+      if (document.cookie.includes("tastiva_account=1")) openAccount();
+    });
+  }, [mode, setUser]);
 
   const schema = z.object({
     name:
@@ -53,7 +70,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           name: mode === "register" ? v.name : undefined,
         }),
       );
-      router.push("/account");
+      openAccount();
     } catch (e) {
       toast.error((e as Error).message);
     }

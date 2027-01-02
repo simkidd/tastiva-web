@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextPage, signInPage } from "../src/lib/next-page.ts";
+import {
+  accountSignInPage,
+  nextAccountPage,
+  nextPage,
+  signInPage,
+} from "../src/lib/next-page.ts";
 
 test("only admin pages on this site are opened after signing in", () => {
   assert.equal(
@@ -20,6 +25,24 @@ test("only admin pages on this site are opened after signing in", () => {
     "javascript:alert(1)//admin",
   ])
     assert.equal(nextPage(bad), "/admin", String(bad));
+});
+
+test("customers only return to account pages on this site", () => {
+  assert.equal(nextAccountPage("/account/orders"), "/account/orders");
+  for (const bad of [
+    null,
+    "/admin",
+    "/accounts",
+    "/account/../admin",
+    "//evil.example/account",
+    "https://evil.example/account",
+  ])
+    assert.equal(nextAccountPage(bad), "/account", String(bad));
+  assert.equal(accountSignInPage("/account"), "/login");
+  assert.equal(
+    accountSignInPage("/account/orders"),
+    "/login?next=%2Faccount%2Forders",
+  );
 });
 
 test("the sign-in address remembers the page", () => {

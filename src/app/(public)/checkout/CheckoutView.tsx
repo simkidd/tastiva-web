@@ -3,12 +3,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field, field } from "@/components/Field";
 import { useCheckoutConfig } from "@/components/FreeDelivery";
 import { card, PageHead } from "@/components/ui";
 import { API_URL } from "@/lib/api";
+import { useSession, type Address } from "@/lib/auth";
 import { checkDiscount, placeOrder } from "@/lib/orders";
 import { naira, totals } from "@/lib/pricing";
 import { checkoutSchema, type CheckoutForm } from "@/lib/schema";
@@ -28,6 +29,8 @@ export function CheckoutView() {
     register,
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<CheckoutForm>({
     resolver: zodResolver(checkoutSchema),
@@ -41,7 +44,30 @@ export function CheckoutView() {
       note: "",
     },
   });
-  const method = useWatch({ control, name: "delivery" });
+  const [method, street, city] = useWatch({
+    control,
+    name: ["delivery", "address", "city"],
+  });
+  const addresses = useSession((s) => s.addresses);
+
+  // Fill in what we know about someone signed in, never over what they have typed.
+  useEffect(() => {
+    void Promise.resolve(useSession.persist.rehydrate()).then(() => {
+      const { user, addresses } = useSession.getState();
+      if (!user) return;
+      if (!getValues("name")) setValue("name", user.name);
+      if (!getValues("email")) setValue("email", user.email);
+      const first = addresses[0];
+      if (first && !getValues("address") && !getValues("city")) {
+        setValue("address", first.street);
+        setValue("city", first.city);
+      }
+    });
+  }, [getValues, setValue]);
+  const sendTo = (a: Address) => {
+    setValue("address", a.street, { shouldValidate: true });
+    setValue("city", a.city, { shouldValidate: true });
+  };
   const config = useCheckoutConfig();
   const storefront = useQuery({
     queryKey: ["storefront"],
@@ -192,8 +218,27 @@ export function CheckoutView() {
           </fieldset>
 
           {method !== "pickup" && (
-            <section className={card}>
+            <section className={`${card} min-w-0`}>
               <h2 className="text-[28px]">Where to?</h2>
+              {addresses.length > 1 && (
+                <div
+                  role="group"
+                  aria-label="Your saved addresses"
+                  className="mt-3.5 flex flex-wrap gap-2"
+                >
+                  {addresses.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-pressed={a.street === street && a.city === city}
+                      onClick={() => sendTo(a)}
+                      className="min-h-11 max-w-full cursor-pointer truncate rounded-full border border-cocoa/12 px-4 font-bold hover:bg-stone aria-pressed:border-cocoa aria-pressed:bg-cocoa aria-pressed:text-white"
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="mt-4.5 grid gap-4">
                 {text("address", "Street address", {
                   autoComplete: "street-address",

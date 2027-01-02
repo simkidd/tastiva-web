@@ -34,13 +34,18 @@ export function AddressesView() {
       },
     });
   };
-  const text = (name: string, label: string, placeholder: string) => (
+  const text = (
+    name: string,
+    label: string,
+    placeholder: string,
+    maxLength: number,
+  ) => (
     <Field label={label}>
       {() => (
         <input
           name={name}
           required
-          maxLength={200}
+          maxLength={maxLength}
           placeholder={placeholder}
           className={field}
         />
@@ -54,7 +59,8 @@ export function AddressesView() {
         <h2 className="text-[28px]">Your addresses</h2>
         <p className="mt-2">
           {addresses.length ? "" : "You have no addresses yet. "}
-          They are kept on this device until you sign out.
+          Checkout fills them in for you. They are kept on this device until you
+          sign out.
         </p>
         {addresses.length > 0 && (
           <ul className="mt-3">
@@ -84,9 +90,9 @@ export function AddressesView() {
       <form onSubmit={add} className={card}>
         <h2 className="text-[28px]">Add an address</h2>
         <div className="mt-4.5 grid max-w-[520px] gap-4">
-          {text("label", "Name, such as Home or Office", "Home")}
-          {text("street", "Street address", "14 Admiralty Way")}
-          {text("city", "Area", "Lekki Phase 1")}
+          {text("label", "Name, such as Home or Office", "Home", 40)}
+          {text("street", "Street address", "14 Admiralty Way", 200)}
+          {text("city", "Area", "Lekki Phase 1", 80)}
           <button className="btn min-h-13 justify-self-start bg-berry text-base text-white">
             Save address
           </button>

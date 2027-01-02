@@ -12,6 +12,8 @@ Types live in `src/lib` (Product, Order, Delivery, Discount, User, Meta). Money 
 | GET | /orders/:number | | Order or null; ownership must be checked |
 | GET | /account/orders | | Order[] |
 | GET | /payments/verify/:reference | | { status, orderNumber } |
+| POST | /enquiries | EnquiryInput as JSON, or as multipart with one `photo` (bespoke only, 5 MB) | { id } |
+| GET | /enquiries/:id/photo | staff only | { url }, works for ten minutes |
 | POST | /auth/register, /auth/login | email, password, name? | User |
 | POST | /auth/forgot-password, /auth/logout | | null |
 

@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
 import { setHandled, type Enquiry } from "@/lib/enquiries";
 import { SidePanel } from "@/components/admin/SidePanel";
+import { EnquiryPhoto } from "./EnquiryPhoto";
 
 const icon = "mt-0.5 size-4 shrink-0 text-cocoa/60";
 
@@ -113,6 +114,7 @@ export function EnquiryPanel({
         <p className="leading-relaxed break-words whitespace-pre-wrap">
           {e.message}
         </p>
+        {e.hasPhoto && <EnquiryPhoto id={e.id} />}
       </div>
     </SidePanel>
   );

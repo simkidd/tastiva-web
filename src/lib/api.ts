@@ -58,14 +58,18 @@ export async function api<T>(
   // Orders also work for guests, so an expired session gives no 401 there. Renew it first, or the order would miss the customer's history.
   if (inBrowser && /^\/orders(\/|$)/.test(path) && hasSavedUser())
     await api("/auth/me").catch(() => undefined);
+  // The browser sets the type of a form itself, together with its boundary.
+  const isForm = body instanceof FormData;
   const request = () =>
     fetch(`${API_URL}/api/v1${path}`, {
       method,
       credentials: "include",
       cache: "no-store",
       headers:
-        body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+        body === undefined || isForm
+          ? undefined
+          : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   let res = await request();
   if (

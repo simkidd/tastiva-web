@@ -18,6 +18,7 @@ export type Enquiry = EnquiryInput & {
   id: string;
   createdAt: string;
   handledAt: string | null;
+  hasPhoto?: boolean;
 };
 export type EnquiryTab = "new" | "handled" | "all";
 
@@ -32,7 +33,8 @@ const read = (): Enquiry[] => {
 const write = (rows: Enquiry[]) =>
   localStorage.setItem(KEY, JSON.stringify(rows));
 
-export async function sendEnquiry(input: EnquiryInput) {
+/** A photo only goes with a bespoke request. The preview doesn't keep it. */
+export async function sendEnquiry(input: EnquiryInput, photo?: File | null) {
   if (!API_URL) {
     write([
       {
@@ -46,7 +48,13 @@ export async function sendEnquiry(input: EnquiryInput) {
     return;
   }
   try {
-    await api("/enquiries", input);
+    let body: EnquiryInput | FormData = input;
+    if (photo) {
+      body = new FormData();
+      for (const [k, v] of Object.entries(input)) if (v) body.append(k, v);
+      body.append("photo", photo);
+    }
+    await api("/enquiries", body);
   } catch (e) {
     if (e instanceof ApiError && e.status === 429)
       throw new Error(
@@ -80,6 +88,13 @@ export async function getEnquiry(id: string): Promise<Enquiry> {
   const found = read().find((e) => e.id === id);
   if (!found) throw new Error("Enquiry not found");
   return found;
+}
+
+/** A link to the reference photo that works for ten minutes. */
+export async function getEnquiryPhoto(id: string): Promise<string> {
+  return (
+    await api<{ url: string }>(`/enquiries/${encodeURIComponent(id)}/photo`)
+  ).data.url;
 }
 
 export async function setHandled(id: string, handled: boolean) {

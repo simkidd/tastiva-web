@@ -12,7 +12,7 @@ export default function Page() {
       sections={[
         [
           "What we collect",
-          "Your name, phone number, email, delivery address and order details, and anything you tell us in an order note or message, such as a food allergy.",
+          "Your name, phone number, email, delivery address and order details, and anything you tell us in an order note or message, such as a food allergy. If you add a reference photo to a bespoke request, we collect that too.",
         ],
         [
           "Why we use it",
@@ -20,7 +20,11 @@ export default function Page() {
         ],
         [
           "Who sees it",
-          "Kitchen staff and delivery partners who fulfil your order, plus our payment provider, Paystack. Card details are handled directly by the payment provider.",
+          "Kitchen staff and delivery partners who fulfil your order, plus our payment provider, Paystack. Card details are handled directly by the payment provider. Reference photos are only seen by our team and are stored privately with our image provider, Cloudinary.",
+        ],
+        [
+          "How long we keep photos",
+          "We delete a reference photo 14 days after the date of your event. The rest of your request stays on record.",
         ],
         [
           "Stored on your device",

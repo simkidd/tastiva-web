@@ -12,6 +12,7 @@ import { z } from "zod";
 import { Field, field } from "@/components/Field";
 import { sendEnquiry } from "@/lib/enquiries";
 import css from "./bespoke.module.css";
+import { PhotoBox } from "./PhotoBox";
 
 const kinds = [
   {
@@ -167,6 +168,7 @@ export function BespokeForm() {
   const [step, setStep] = useState(0);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const leaving = useRef<{ pane: HTMLElement; height: number; way: number }>(
@@ -254,26 +256,34 @@ export function BespokeForm() {
       });
   }, [screen]);
 
-  const send = handleSubmit(async (v) => {
+  const sendWith = async (v: Values, photo: File | null) => {
     setFailed("");
     try {
-      await sendEnquiry({
-        kind: "BESPOKE",
-        topic: v.kind,
-        servings: `${v.people} people`,
-        eventDate: v.eventDate,
-        budget: v.budget,
-        message: v.details.trim(),
-        name: v.name.trim(),
-        phone: v.phone.trim(),
-        email: v.email.trim(),
-      });
+      await sendEnquiry(
+        {
+          kind: "BESPOKE",
+          topic: v.kind,
+          servings: `${v.people} people`,
+          eventDate: v.eventDate,
+          budget: v.budget,
+          message: v.details.trim(),
+          name: v.name.trim(),
+          phone: v.phone.trim(),
+          email: v.email.trim(),
+        },
+        photo,
+      );
     } catch (e) {
       setFailed((e as Error).message);
       return;
     }
     leave(1);
     setSent(true);
+  };
+  const send = handleSubmit((v) => sendWith(v, photo));
+  const sendWithoutPhoto = handleSubmit((v) => {
+    setPhoto(null);
+    return sendWith(v, null);
   });
 
   const submit = async (e: SubmitEvent<HTMLFormElement>) => {
@@ -285,6 +295,7 @@ export function BespokeForm() {
   const startAgain = () => {
     leave(-1);
     reset(empty);
+    setPhoto(null);
     setStep(0);
     setSent(false);
   };
@@ -458,13 +469,14 @@ export function BespokeForm() {
                             "Tell us a little more, even one sentence helps.",
                         })}
                         {...a11y}
-                        rows={7}
+                        rows={5}
                         maxLength={1500}
                         placeholder={kind.hint}
                         className={`${field} py-3`}
                       />
                     )}
                   </Field>
+                  <PhotoBox photo={photo} onChange={setPhoto} />
                 </div>
               </>
             ) : (
@@ -538,6 +550,15 @@ export function BespokeForm() {
                 className="mb-3 w-full text-sm font-bold text-berry"
               >
                 {failed}
+                {photo && (
+                  <button
+                    type="button"
+                    onClick={sendWithoutPhoto}
+                    className="mt-1 block min-h-11 cursor-pointer text-cocoa underline underline-offset-4"
+                  >
+                    Send without the photo
+                  </button>
+                )}
               </p>
             )}
             {step > 0 && (

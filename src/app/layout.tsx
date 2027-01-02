@@ -5,8 +5,13 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Tastiva | A little taste of everything", template: "%s | Tastiva" },
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  ),
+  title: {
+    default: "Tastiva | A little taste of everything",
+    template: "%s | Tastiva",
+  },
   description: "Fresh produce, meals, drinks, bakes and treats.",
   openGraph: { type: "website", siteName: "Tastiva", locale: "en_NG" },
 };
@@ -14,7 +19,11 @@ export const metadata: Metadata = {
 // Lets the bottom bar clear the line at the bottom of an iPhone screen.
 export const viewport: Viewport = { viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en-NG">
       <body className="bg-doodle">

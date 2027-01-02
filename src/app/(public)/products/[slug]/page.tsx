@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { categories, getProduct } from "@/lib/catalog";
+import { categories, getProduct, listProducts } from "@/lib/catalog";
+import { getCheckoutConfig } from "@/lib/orders";
+import { naira } from "@/lib/pricing";
+import { goesWith } from "@/lib/shelves";
 import { ProductGallery } from "@/components/ProductGallery";
+import { ProductTile } from "@/components/ProductTile";
 import { Buy } from "./Buy";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -17,10 +21,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
+  const [products, { delivery }] = await Promise.all([
+    listProducts(),
+    getCheckoutConfig(),
+  ]);
   const cat = categories.find((c) => c.slug === p.category);
+  const others = goesWith(p.category, products, [p.slug]);
+  const standard = delivery.find((d) => d.id === "standard");
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-6xl px-4 pb-16 md:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -39,57 +49,59 @@ export default async function ProductPage({ params }: Props) {
         }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs font-bold text-cocoa/60 uppercase">
-        <Link href="/shop" className="hover:text-cocoa">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 pt-3.5 text-sm font-semibold">
+        <Link href="/shop" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Shop
         </Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/shop?category=${p.category}`} className="hover:text-cocoa">
+        <Link
+          href={`/products?category=${p.category}`}
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
           {cat?.name ?? p.category}
         </Link>
-        <span aria-hidden="true">/</span>
-        <span className="text-cocoa">{p.name}</span>
       </nav>
 
-      <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-12">
-        <div className="relative rounded-3xl border border-cocoa/10 bg-white p-3 shadow-xs">
-          <ProductGallery p={p} />
-          {p.badge && (
-            <span className="absolute top-6 left-6 rounded-full bg-cocoa px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">
-              {p.badge}
-            </span>
-          )}
-        </div>
-
-        <div className="space-y-5">
-          <div>
-            <span
-              className="inline-block rounded-full px-3 py-1 text-xs font-bold tracking-wider text-cocoa uppercase"
-              style={{ background: cat?.tint ?? "#F7F5F6" }}
-            >
-              {cat?.name ?? p.category}
-            </span>
-            <h1 className="mt-3 text-4xl sm:text-5xl md:text-6xl">{p.name}</h1>
-            <p className="mt-3 text-base leading-relaxed text-cocoa/80">{p.description}</p>
-          </div>
-
+      {/* One block on phones, so the Add to bag bar can stay in view from the top of the page. */}
+      <div className="items-start gap-6 md:grid lg:grid-cols-[1.1fr_1fr] lg:gap-11">
+        <ProductGallery key={p.slug} p={p} />
+        <div className="min-w-0 max-md:contents">
+          <h1 className="max-md:mt-5 text-[40px] text-balance wrap-anywhere lg:text-[62px]">{p.name}</h1>
+          <p className="mt-3 text-lg">{p.description}</p>
           <Buy key={p.slug} p={p} />
-
-          <div className="rounded-2xl border border-cocoa/10 bg-stone p-4 text-xs leading-relaxed text-cocoa/75">
+          <div className="mt-6 divide-y divide-cocoa/12 border-y border-cocoa/12 text-[15px] *:py-3.5">
+            <p>
+              <b className="block">Same-day delivery in Lagos</b>
+              Order before 7:00 PM.
+              {standard &&
+                ` ${standard.fee ? naira(standard.fee) : "Free"}${standard.fee && standard.freeFrom ? `, or free from ${naira(standard.freeFrom)}` : ""}.`}
+            </p>
             {p.ingredients && (
-              <p className="mb-2">
-                <b className="text-cocoa">Ingredients:</b> {p.ingredients}
+              <p>
+                <b className="block">Ingredients</b>
+                {p.ingredients}
               </p>
             )}
-            {p.allergens && (
-              <p className="mb-2">
-                <b className="text-cocoa">Contains:</b> {p.allergens}
-              </p>
-            )}
-            <b className="text-cocoa">{p.ingredients || p.allergens ? "Allergy note:" : "Ingredients & allergens:"}</b> Prepared in a kitchen that handles nuts, dairy, gluten, and shellfish. Let us know in your order note if you have any food allergy.
+            <p>
+              <b className="block">Allergies</b>
+              {p.allergens && `Contains: ${p.allergens}. `}
+              Prepared in a kitchen that handles nuts, dairy, gluten and shellfish. Let us know in your order note if
+              you have any food allergy.
+            </p>
           </div>
         </div>
       </div>
+
+      {others.length > 0 && (
+        <section className="pt-10 lg:pt-13">
+          <h2 className="mb-5 text-[34px] md:text-[40px]">Goes well with</h2>
+          <div className="grid grid-cols-2 gap-3 md:gap-3.5">
+            {others.map((o) => (
+              <ProductTile key={o.slug} p={o} layout="row" />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

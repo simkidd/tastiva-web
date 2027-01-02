@@ -6,7 +6,15 @@ import { categories, type Product } from "@/lib/catalog";
 import { naira } from "@/lib/pricing";
 import { useCart } from "@/stores/cart.store";
 
-export function Photo({ p, className = "" }: { p: Product; className?: string }) {
+export function Photo({
+  p,
+  className = "",
+  sizes = "(max-width:768px) 50vw, 25vw",
+}: {
+  p: Product;
+  className?: string;
+  sizes?: string;
+}) {
   const tint = categories.find((c) => c.slug === p.category)?.tint;
   const primary = p.image ?? p.images?.[0];
   const secondary = p.images?.[1];
@@ -17,7 +25,7 @@ export function Photo({ p, className = "" }: { p: Product; className?: string })
         src={primary}
         alt={p.name}
         fill
-        sizes="(max-width:768px) 50vw, 25vw"
+        sizes={sizes}
         className="object-cover transition-opacity duration-300 group-hover:opacity-0"
       />
       {secondary && (
@@ -26,7 +34,7 @@ export function Photo({ p, className = "" }: { p: Product; className?: string })
           alt=""
           aria-hidden="true"
           fill
-          sizes="(max-width:768px) 50vw, 25vw"
+          sizes={sizes}
           className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         />
       )}

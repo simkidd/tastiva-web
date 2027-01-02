@@ -18,7 +18,7 @@ export function Menu({
   const links = [
     ["Home", "/"],
     ["Shop all", "/shop"],
-    ...categories.map((c) => [c.name, `/shop?category=${c.slug}`] as const),
+    ...categories.map((c) => [c.name, `/products?category=${c.slug}`] as const),
     ["Bespoke", "/bespoke"],
     [`Your bag (${bagCount})`, "/cart"],
     ["Track order", "/track"],

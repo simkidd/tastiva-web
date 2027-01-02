@@ -10,6 +10,8 @@
   --color-cream: #fffbf7;
   --color-blush: #fff3f7;
   --color-stone: #f7f5f6;
+  /* Height of the sticky header on a computer */
+  --header: 126px;
   --font-display: "Fredoka Variable", sans-serif;
   --font-sans: "DM Sans Variable", sans-serif;
 }
@@ -232,6 +234,21 @@
   border-top: 1px solid rgb(57 36 45 / 0.12);
   background: #fff;
   transition: visibility 0s 0.3s;
+}
+/* Amount and Add to bag stay in reach on phones */
+@media (max-width: 767px) {
+  .buy-bar {
+    position: sticky;
+    bottom: var(--tab-space, 0px);
+    z-index: 2;
+    margin-inline: -16px;
+    padding: 10px 16px;
+    border-top: 1px solid rgb(57 36 45 / 0.12);
+    background: var(--color-cream);
+  }
+  body:has(.buy-bar) {
+    --above-tabs: 73px;
+  }
 }
 .tab-count {
   animation: tab-count 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);

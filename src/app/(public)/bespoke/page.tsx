@@ -28,7 +28,7 @@ export default function BespokePage() {
               Our ready-to-order Party Boxes and Birthday Cake are available for same-day dispatch.
             </p>
           </div>
-          <Link href="/shop?category=bakes" className="btn bg-pink text-white hover:bg-pink/90">
+          <Link href="/products?category=bakes" className="btn bg-pink text-white hover:bg-pink/90">
             Browse ready menu →
           </Link>
         </div>

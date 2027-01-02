@@ -18,7 +18,7 @@ export function SearchModal({
   const go = (q: string) => {
     const trimmed = q.trim();
     close();
-    router.push(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : "/shop");
+    router.push(trimmed ? `/products?q=${encodeURIComponent(trimmed)}` : "/shop");
   };
 
   return (

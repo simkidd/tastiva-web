@@ -40,7 +40,7 @@ export function Craving({ items }: { items: Product[] }) {
 
       <div className="mt-8 text-center">
         <Link
-          href={tab === "popular" ? "/shop" : `/shop?category=${tab}`}
+          href={tab === "popular" ? "/shop" : `/products?category=${tab}`}
           className="btn border border-cocoa/15 bg-white text-cocoa hover:bg-stone"
         >
           Explore {activeName} →

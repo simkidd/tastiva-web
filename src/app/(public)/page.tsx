@@ -11,7 +11,7 @@ import { AddButton } from "@/components/AddButton";
 import { Marquee } from "@/components/Marquee";
 import { Shot } from "@/components/Shot";
 import { FoodWheel } from "@/components/home/FoodWheel";
-import { HomeCard } from "@/components/home/HomeCard";
+import { ProductTile } from "@/components/ProductTile";
 
 const favourites = ["jollof-chicken", "berry-smoothie", "meat-pie", "brownie"];
 
@@ -154,7 +154,7 @@ export default async function Home() {
             return (
               <Link
                 key={slug}
-                href={`/shop?category=${slug}`}
+                href={`/products?category=${slug}`}
                 className={`group relative block aspect-square overflow-hidden rounded-[18px] md:col-span-1 md:aspect-[1/1.12] md:rounded-3xl ${i < 2 ? "col-span-3" : "col-span-2"}`}
                 style={{ background: c.tint }}
               >
@@ -181,7 +181,7 @@ export default async function Home() {
             <p className="mt-2 mb-4 md:mb-5">A good place to start.</p>
             <div className="grid grid-cols-2 gap-3 md:gap-3.5 lg:grid-cols-4">
               {best.map((p) => (
-                <HomeCard key={p.slug} p={p} />
+                <ProductTile key={p.slug} p={p} />
               ))}
             </div>
           </section>
@@ -201,7 +201,7 @@ export default async function Home() {
                 Ripe and ready to eat.
               </p>
               <Link
-                href="/shop?category=fresh"
+                href="/products?category=fresh"
                 className="btn relative z-1 bg-cocoa text-white"
               >
                 Shop fresh
@@ -216,7 +216,7 @@ export default async function Home() {
               />
             </div>
             {fresh.map((p) => (
-              <HomeCard key={p.slug} p={p} />
+              <ProductTile key={p.slug} p={p} />
             ))}
           </div>
         </section>

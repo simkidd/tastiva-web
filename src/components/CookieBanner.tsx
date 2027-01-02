@@ -29,7 +29,7 @@ export function CookieBanner() {
   return (
     <aside
       aria-label="Cookie preferences"
-      className="fixed right-4 bottom-[calc(1rem+var(--tab-bar,0px))] left-4 z-40 mx-auto max-w-md rounded-3xl border border-cocoa/12 bg-white p-4 text-cocoa shadow-xl sm:right-auto sm:left-5 sm:p-5"
+      className="fixed right-4 bottom-[calc(1rem+var(--tab-bar,0px)+var(--above-tabs,0px))] left-4 z-40 mx-auto max-w-md rounded-3xl border border-cocoa/12 bg-white p-4 text-cocoa shadow-xl sm:right-auto sm:left-5 sm:p-5"
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">

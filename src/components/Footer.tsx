@@ -103,7 +103,7 @@ export function Footer() {
               </li>
               {categories.map((c) => (
                 <li key={c.slug}>
-                  <Link href={`/shop?category=${c.slug}`} className="inline-block py-1 transition-colors hover:text-white">
+                  <Link href={`/products?category=${c.slug}`} className="inline-block py-1 transition-colors hover:text-white">
                     {c.name}
                   </Link>
                 </li>

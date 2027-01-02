@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getCartItemImage } from "@/lib/catalog";
 import { naira, subtotal } from "@/lib/pricing";
 import { useCart, useCartReady } from "@/stores/cart.store";
+import { FreeDelivery } from "@/components/FreeDelivery";
 import { card, PageHead } from "@/components/ui";
 
 export function CartView() {
@@ -168,6 +169,7 @@ export function CartView() {
               <span>Subtotal</span>
               <span className="text-pink">{naira(subtotal(lines))}</span>
             </p>
+            <FreeDelivery total={subtotal(lines)} />
             <Link
               href="/checkout"
               className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"

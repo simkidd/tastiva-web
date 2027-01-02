@@ -158,7 +158,7 @@ const query = (f: Filters, page: number, limit: number) =>
 export async function listProductsPage(f: Filters, page = 1, limit = 8) {
   if (API_URL) {
     const r = await api<Product[]>(`/products?${query(f, page, limit)}`);
-    return { data: r.data, total: r.data.length, totalPages: r.meta?.totalPages ?? 1 };
+    return { data: r.data, total: r.meta?.total ?? r.data.length, totalPages: r.meta?.totalPages ?? 1 };
   }
   const all = await listProducts(f);
   return {
@@ -181,15 +181,6 @@ export async function listProducts(f: Filters = {}): Promise<Product[]> {
   if (f.sort === "price-desc") return [...filtered].sort((a, b) => b.price - a.price);
   if (f.sort === "name-asc") return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
   return filtered;
-}
-
-export async function getCategoryCounts(): Promise<Record<string, number>> {
-  const all = await listProducts();
-  const counts: Record<string, number> = { all: all.length };
-  for (const c of categories) {
-    counts[c.slug] = all.filter((p) => p.category === c.slug).length;
-  }
-  return counts;
 }
 
 export async function getProduct(slug: string): Promise<Product | undefined> {

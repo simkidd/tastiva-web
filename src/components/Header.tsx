@@ -15,8 +15,9 @@ import { TabBar } from "./TabBar";
 function DesktopNav() {
   const pathname = usePathname();
   const params = useSearchParams();
-  const activeCat = pathname === "/shop" ? params.get("category") : null;
-  const isAll = pathname === "/shop" && !activeCat;
+  const activeCat = pathname === "/products" ? params.get("category") : null;
+  const isAll =
+    pathname === "/shop" || (pathname === "/products" && !activeCat);
 
   return (
     <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
@@ -33,7 +34,7 @@ function DesktopNav() {
         return (
           <Link
             key={c.slug}
-            href={`/shop?category=${c.slug}`}
+            href={`/products?category=${c.slug}`}
             className={`rounded-full px-3.5 py-2 text-sm font-bold text-cocoa transition-all ${
               active ? "shadow-xs ring-2 ring-cocoa/20" : "hover:bg-stone"
             }`}

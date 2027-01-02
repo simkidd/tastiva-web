@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { getCartItemImage } from "@/lib/catalog";
 import { naira, subtotal } from "@/lib/pricing";
 import { useCart, useCartReady } from "@/stores/cart.store";
+import { FreeDelivery } from "./FreeDelivery";
 
 export function CartDrawer({ bagCount }: { bagCount: number }) {
   const [open, setOpen] = useState(false);
@@ -184,6 +185,7 @@ export function CartDrawer({ bagCount }: { bagCount: number }) {
                   <span>Subtotal</span>
                   <span className="text-pink">{naira(subtotal(lines))}</span>
                 </div>
+                <FreeDelivery total={subtotal(lines)} />
                 <p className="text-xs text-cocoa/60">Delivery options calculated at checkout.</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link

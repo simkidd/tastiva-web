@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { card, input } from "@/components/ui";
 import { api, API_URL } from "@/lib/api";
 import { useSession } from "@/lib/auth";
+import { useHydrated } from "@/lib/use-hydrated";
 
 const schema = z.object({
   password: z
@@ -20,6 +21,7 @@ type V = z.infer<typeof schema>;
 
 export function ResetPasswordForm() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [showPw, setShowPw] = useState(false);
   const {
     register,
@@ -95,7 +97,7 @@ export function ResetPasswordForm() {
           </label>
 
           <button
-            disabled={isSubmitting}
+            disabled={!hydrated || isSubmitting}
             className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
           >
             Save new password

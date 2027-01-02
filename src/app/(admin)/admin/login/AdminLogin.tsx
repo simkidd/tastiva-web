@@ -8,6 +8,7 @@ import { z } from "zod";
 import { adminLogin } from "@/lib/admin";
 import { API_URL, ApiError } from "@/lib/api";
 import { nextPage } from "@/lib/next-page";
+import { useHydrated } from "@/lib/use-hydrated";
 import { card, input } from "@/components/ui";
 
 const schema = z.object({
@@ -29,6 +30,7 @@ const explain = (e: unknown) => {
 };
 
 export function AdminLogin() {
+  const hydrated = useHydrated();
   const [showPw, setShowPw] = useState(false);
   const [failed, setFailed] = useState("");
   // Stays busy after success, while the admin loads.
@@ -152,7 +154,7 @@ export function AdminLogin() {
             </p>
           )}
           <button
-            disabled={busy}
+            disabled={!hydrated || busy}
             className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
           >
             {busy ? "Signing in…" : "Sign in"}

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { forgotPassword, signIn, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/api";
 import { nextAccountPage } from "@/lib/next-page";
+import { useHydrated } from "@/lib/use-hydrated";
 import { card, input } from "./ui";
 
 type Mode = "login" | "register" | "forgot";
@@ -21,6 +22,7 @@ const openAccount = () =>
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const setUser = useSession((s) => s.setUser);
+  const hydrated = useHydrated();
   const [showPw, setShowPw] = useState(false);
 
   // Someone still signed in can lose the cookie that proxy.ts looks for. Put it back.
@@ -174,7 +176,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           )}
 
           <button
-            disabled={isSubmitting}
+            disabled={!hydrated || isSubmitting}
             className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
           >
             {

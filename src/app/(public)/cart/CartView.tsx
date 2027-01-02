@@ -1,181 +1,125 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
-import { getCartItemImage } from "@/lib/catalog";
-import { naira, subtotal } from "@/lib/pricing";
-import { useCart, useCartReady } from "@/stores/cart.store";
-import { FreeDelivery } from "@/components/FreeDelivery";
+import { BagLines, useProducts } from "@/components/BagLines";
+import { FreeDelivery, useCheckoutConfig } from "@/components/FreeDelivery";
+import { Photo } from "@/components/ProductCard";
+import { QuickAdd } from "@/components/QuickAdd";
 import { card, PageHead } from "@/components/ui";
+import { naira, totals } from "@/lib/pricing";
+import { goesWith } from "@/lib/shelves";
+import { useCart, useCartReady } from "@/stores/cart.store";
 
 export function CartView() {
   const ready = useCartReady();
-  const { lines, setQty, clear } = useCart();
-  const itemCount = lines.reduce((n, l) => n + l.qty, 0);
+  const lines = useCart((s) => s.lines);
+  const products = useProducts();
+  const delivery = useCheckoutConfig().data?.delivery;
 
-  if (!ready) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-        <div className={`${card} animate-pulse space-y-4 py-12 text-center`}>
-          <p className="text-sm font-bold text-cocoa/60">Loading your bag…</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!lines.length) {
+  const head = <PageHead title="Your bag" art="bag" slim />;
+  if (!ready)
     return (
       <>
-        <PageHead
-          title="Your bag"
-          sub="Check it, then check out."
-          art="bag"
-          slim
-        />
-        <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
-          <div className={`${card} space-y-4 py-10`}>
-            <h2 className="text-3xl sm:text-4xl">Your bag is empty</h2>
-            <p className="text-sm text-cocoa/70">
-              Add fresh produce, hot meals, chilled sips or sweet treats to get
-              started.
-            </p>
-            <div className="pt-2">
-              <Link
-                href="/shop"
-                className="btn btn-lg bg-pink text-white hover:bg-pink/90"
-              >
-                Start shopping
-              </Link>
-            </div>
+        {head}
+        <p className="py-16 text-center font-bold">Loading your bag…</p>
+      </>
+    );
+  if (!lines.length)
+    return (
+      <>
+        {head}
+        <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+          <div className={`${card} py-14 text-center`}>
+            <h2 className="text-4xl">Nothing here yet</h2>
+            <p className="mt-2.5">Lunch is a good place to start.</p>
+            <Link href="/shop" className="btn mt-5 bg-berry text-white">
+              See the menu
+            </Link>
           </div>
         </div>
       </>
     );
-  }
+
+  const count = lines.reduce((n, l) => n + l.qty, 0);
+  const standard = delivery?.find((d) => d.id === "standard");
+  const t = totals(lines, standard);
+  const slugs = lines.map((l) => l.slug);
+  const last = slugs
+    .flatMap((slug) => products?.find((p) => p.slug === slug) ?? [])
+    .at(-1);
+  const extra =
+    products && last && goesWith(last.category, products, slugs)[0];
 
   return (
     <>
-      <PageHead
-        title="Your bag"
-        sub={`${itemCount} ${itemCount === 1 ? "item" : "items"} ready for checkout.`}
-        art="bag"
-        slim
-      />
-      <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-3">
-          {lines.map((l) => {
-            const img = getCartItemImage(l.slug);
-            return (
-              <div
-                key={l.key}
-                className="flex flex-col justify-between gap-4 rounded-3xl border border-cocoa/10 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:p-5"
+      {head}
+      <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 pt-6 pb-16 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        <div className="grid gap-3.5">
+          <FreeDelivery total={t.sub} />
+          <BagLines />
+          {extra && (
+            <div className="flex items-center gap-3.5 rounded-[20px] bg-[#EBD3F5] p-3">
+              <Photo
+                p={extra}
+                sizes="72px"
+                className="size-18 shrink-0 rounded-xl"
+              />
+              <p className="min-w-0 flex-1">
+                <b className="block">{extra.name}</b>
+                Goes well with your order, {naira(extra.price)}
+              </p>
+              <QuickAdd
+                key={extra.slug}
+                p={extra}
+                label={`Add ${extra.name}`}
+                className="btn shrink-0 bg-cocoa text-white"
               >
-                <div className="flex items-center gap-4">
-                  <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-stone">
-                    {img ? (
-                      <Image
-                        src={img}
-                        alt={l.name}
-                        fill
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="grid h-full place-items-center bg-mango/30 font-display text-xl text-cocoa">
-                        {l.name.slice(0, 1)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-xl sm:text-2xl">{l.name}</h2>
-                    {l.options && (
-                      <p className="text-xs font-medium text-cocoa/65">
-                        {l.options}
-                      </p>
-                    )}
-                    <p className="font-display text-xl text-pink">
-                      {naira(l.unitPrice * l.qty)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <div className="inline-flex items-center rounded-xl border border-cocoa/15 bg-stone p-1">
-                    <button
-                      type="button"
-                      aria-label={`Decrease ${l.name}`}
-                      onClick={() => setQty(l.key, l.qty - 1)}
-                      className="grid size-9 place-items-center rounded-lg bg-white font-bold text-cocoa shadow-2xs hover:bg-mango/30"
-                    >
-                      −
-                    </button>
-                    <span className="min-w-9 text-center text-sm font-bold">
-                      {l.qty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Increase ${l.name}`}
-                      onClick={() => setQty(l.key, l.qty + 1)}
-                      className="grid size-9 place-items-center rounded-lg bg-white font-bold text-cocoa shadow-2xs hover:bg-mango/30"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setQty(l.key, 0)}
-                    className="btn btn-sm text-cocoa/65 underline underline-offset-4 hover:text-pink"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <Link
-              href="/shop"
-              className="text-sm font-bold text-cocoa underline underline-offset-4 hover:text-pink"
-            >
-              ← Continue shopping
-            </Link>
-            <button
-              type="button"
-              onClick={clear}
-              className="text-sm font-bold text-cocoa/60 underline underline-offset-4 hover:text-pink"
-            >
-              Clear bag
-            </button>
-          </div>
+                Add
+              </QuickAdd>
+            </div>
+          )}
+          <Link
+            href="/shop"
+            className="inline-flex min-h-11 items-center justify-self-start font-bold underline underline-offset-4"
+          >
+            Keep shopping
+          </Link>
         </div>
 
-        <div className="drop-shadow-[0_3px_6px_rgba(57,36,45,0.14)] lg:sticky lg:top-24">
+        <div className="drop-shadow-[0_3px_6px_rgba(57,36,45,0.14)] lg:sticky lg:top-[calc(var(--header)+1rem)]">
           <aside
-            className={`${card} receipt-edge space-y-4 shadow-none rounded-b-none`}
+            aria-label="Summary"
+            className={`${card} receipt-edge shadow-none`}
           >
-            <h2 className="text-2xl sm:text-3xl">Summary</h2>
-            <div className="space-y-2 border-y border-cocoa/10 py-3 text-sm">
-              <p className="flex justify-between">
-                <span className="text-cocoa/70">Items ({itemCount})</span>
-                <b>{naira(subtotal(lines))}</b>
+            <h2 className="text-[28px]">Summary</h2>
+            <div className="mt-3.5 tabular-nums *:flex *:justify-between *:gap-4 *:py-1.5">
+              <p>
+                <span>
+                  {count} {count === 1 ? "item" : "items"}
+                </span>
+                <span>{naira(t.sub)}</span>
               </p>
-              <p className="flex justify-between">
-                <span className="text-cocoa/70">Delivery</span>
-                <span className="text-cocoa/65">Calculated next</span>
+              {standard && (
+                <p>
+                  <span>{standard.label}</span>
+                  <span>{t.fee ? naira(t.fee) : "Free"}</span>
+                </p>
+              )}
+              <p className="mt-2.5 border-t-2 border-cocoa pt-3.5! text-[22px] font-extrabold">
+                <span>{standard ? "Total" : "Subtotal"}</span>
+                <span className="text-berry">{naira(t.total)}</span>
               </p>
             </div>
-            <p className="flex items-baseline justify-between font-display text-3xl">
-              <span>Subtotal</span>
-              <span className="text-pink">{naira(subtotal(lines))}</span>
-            </p>
-            <FreeDelivery total={subtotal(lines)} />
             <Link
               href="/checkout"
-              className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
+              className="btn mt-4 min-h-13 w-full bg-berry text-base text-white"
             >
-              Go to checkout →
+              Checkout
             </Link>
+            <p className="mt-2 text-sm">
+              {delivery?.some((d) => d.id === "pickup" && !d.fee)
+                ? "Collecting in store is free. Choose it at checkout."
+                : "Choose delivery and add a discount code at checkout."}
+            </p>
           </aside>
         </div>
       </div>

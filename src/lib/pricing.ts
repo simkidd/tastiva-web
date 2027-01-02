@@ -1,5 +1,7 @@
 export type Option = { id: string; label: string; priceDelta: number };
 export type Line = { key: string; slug: string; name: string; options: string; unitPrice: number; qty: number };
+/** The most of one item in an order. The API refuses more. */
+export const MAX_QTY = 20;
 export const unitPrice = (base: number, size?: Option, addOns: Option[] = []) =>
   base + (size?.priceDelta ?? 0) + addOns.reduce((n, a) => n + a.priceDelta, 0);
 export const subtotal = (lines: Line[]) => lines.reduce((n, l) => n + l.unitPrice * l.qty, 0);

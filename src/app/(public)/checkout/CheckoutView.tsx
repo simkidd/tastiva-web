@@ -1,16 +1,21 @@
 "use client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { checkDiscount, getCheckoutConfig, placeOrder } from "@/lib/orders";
+import { Field, field } from "@/components/Field";
+import { useCheckoutConfig } from "@/components/FreeDelivery";
+import { card, PageHead } from "@/components/ui";
+import { API_URL } from "@/lib/api";
+import { checkDiscount, placeOrder } from "@/lib/orders";
 import { naira, totals } from "@/lib/pricing";
 import { checkoutSchema, type CheckoutForm } from "@/lib/schema";
+import { getStorefront } from "@/lib/storefront";
 import { useCart, useCartReady } from "@/stores/cart.store";
-import { card, input, PageHead } from "@/components/ui";
+
+const head = <PageHead title="Checkout" art="card" slim />;
 
 export function CheckoutView() {
   const ready = useCartReady();
@@ -35,16 +40,14 @@ export function CheckoutView() {
       note: "",
     },
   });
-
   const method = useWatch({ control, name: "delivery" });
-  const config = useQuery({
-    queryKey: ["checkout-config"],
-    queryFn: getCheckoutConfig,
+  const config = useCheckoutConfig();
+  const storefront = useQuery({
+    queryKey: ["storefront"],
+    queryFn: getStorefront,
+    staleTime: 5 * 60_000,
   });
-  const discount = useMutation({
-    mutationFn: checkDiscount,
-    onError: (e) => toast.error(e.message),
-  });
+  const discount = useMutation({ mutationFn: checkDiscount });
   const order = useMutation({
     mutationFn: (form: CheckoutForm) => placeOrder(form, lines, discount.data),
     onSuccess: (o) => {
@@ -52,252 +55,279 @@ export function CheckoutView() {
       else router.push(`/order/${o.number}`);
       clear();
     },
-    onError: (e) => toast.error(e.message),
   });
 
-  if (!ready || config.isPending) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-12 text-center sm:px-6">
-        <p className="text-sm font-bold text-cocoa/60">Loading checkout…</p>
-      </div>
-    );
-  }
-
-  if (config.isError) {
-    return (
-      <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
-        <div className={`${card} space-y-4`}>
-          <p className="font-bold">Delivery options didn’t load.</p>
-          <button
-            type="button"
-            className="btn bg-cocoa text-white"
-            onClick={() => config.refetch()}
-          >
-            Try again
-          </button>
+  const notice = (title: string, text: string, action: React.ReactNode) => (
+    <>
+      {head}
+      <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+        <div role="status" className={`${card} py-14 text-center`}>
+          <h2 className="text-4xl">{title}</h2>
+          <p className="mt-2.5 mb-5">{text}</p>
+          {action}
         </div>
       </div>
-    );
-  }
+    </>
+  );
 
-  if (!lines.length && !order.isSuccess) {
+  if (order.isSuccess)
+    return notice(
+      "Order received",
+      order.data.paymentUrl
+        ? "Taking you to Paystack to pay…"
+        : "Opening your order…",
+      <Link
+        href={`/order/${order.data.number}`}
+        className="btn bg-cocoa text-white"
+      >
+        See your order
+      </Link>,
+    );
+  if (!ready || config.isPending)
     return (
       <>
-        <PageHead
-          title="Checkout"
-          sub="A few details and you’re done."
-          art="card"
-          slim
-        />
-        <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
-          <div className={`${card} space-y-4 py-10`}>
-            <h2 className="text-3xl sm:text-4xl">Nothing to check out</h2>
-            <p className="text-sm text-cocoa/70">
-              Your bag is currently empty.
-            </p>
-            <Link
-              href="/shop"
-              className="btn bg-pink text-white hover:bg-pink/90"
-            >
-              Start shopping
-            </Link>
-          </div>
-        </div>
+        {head}
+        <p className="py-16 text-center font-bold">Loading checkout…</p>
       </>
     );
-  }
+  if (config.isError)
+    return notice(
+      "Something went wrong",
+      "The delivery options didn’t load.",
+      <button
+        type="button"
+        className="btn bg-cocoa text-white"
+        onClick={() => config.refetch()}
+      >
+        Try again
+      </button>,
+    );
+  if (!lines.length)
+    return notice(
+      "Nothing to check out",
+      "Your bag is empty.",
+      <Link href="/shop" className="btn bg-berry text-white">
+        See the menu
+      </Link>,
+    );
 
   const delivery = config.data.delivery.find((d) => d.id === method);
   const t = totals(lines, delivery, discount.data);
+  const applyCode = () => {
+    if (code.trim() && !discount.isPending) discount.mutate(code.trim());
+  };
+  const codeMessage = discount.isError
+    ? discount.error.message
+    : discount.data && t.off === 0
+      ? `${discount.data.code} needs a subtotal of ${naira(discount.data.minimum)}.`
+      : undefined;
 
-  const field = (
+  const text = (
     name: keyof CheckoutForm,
     label: string,
-    type = "text",
-    autoComplete = "",
-    placeholder = "",
+    props: React.ComponentProps<"input">,
+    note?: string,
   ) => (
-    <label className="block space-y-1 text-sm font-bold">
-      <span>{label}</span>
-      <input
-        {...register(name)}
-        type={type}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        aria-invalid={!!errors[name]}
-        className={input}
-      />
-      {errors[name]?.message && (
-        <span role="alert" className="block text-xs font-semibold text-pink">
-          {errors[name]?.message}
-        </span>
+    <Field label={label} error={errors[name]?.message} note={note}>
+      {(a11y) => (
+        <input {...register(name)} {...props} {...a11y} className={field} />
       )}
-    </label>
+    </Field>
   );
-
-  const row = (a: string, b: string) => (
-    <p className="flex justify-between gap-3 text-sm">
-      <span className="text-cocoa/75">{a}</span>
-      <b>{b}</b>
-    </p>
-  );
+  const totalRows =
+    "mt-3.5 tabular-nums *:flex *:justify-between *:gap-4 *:py-1.5";
 
   return (
     <>
-      <PageHead
-        title="Checkout"
-        sub="A few details and you’re done."
-        art="card"
-        slim
-      />
+      {head}
       <form
         noValidate
         onSubmit={handleSubmit((v) => order.mutate(v))}
-        className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_23rem]"
+        className="mx-auto grid max-w-6xl items-start gap-5 px-4 pt-3 pb-16 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8"
       >
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/cart"
-              className="text-sm font-bold text-cocoa/70 underline underline-offset-4 hover:text-cocoa"
-            >
-              ← Back to bag
-            </Link>
-          </div>
+        <div className="grid min-w-0 gap-3.5">
+          <Link
+            href="/cart"
+            className="inline-flex min-h-11 items-center justify-self-start font-bold underline underline-offset-4"
+          >
+            Back to bag
+          </Link>
 
-          <section className={`${card} space-y-4`}>
-            <h2 className="text-2xl sm:text-3xl">1. Your details</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                {field("name", "Full name", "text", "name", "Adaeze Okafor")}
-              </div>
-              {field("phone", "Phone number", "tel", "tel", "0801 234 5678")}
-              {field(
-                "email",
-                "Email address",
-                "email",
-                "email",
-                "you@example.com",
-              )}
+          <fieldset className={`${card} min-w-0`}>
+            <legend className="sr-only">Delivery or pickup</legend>
+            <h2 className="text-[28px]">How would you like it?</h2>
+            <div className="mt-4 grid gap-2">
+              {config.data.delivery.map((d) => {
+                const fee = totals(lines, d, discount.data).fee;
+                return (
+                  <label
+                    key={d.id}
+                    className="flex min-h-15.5 cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-cocoa/12 px-4 py-2.5 has-checked:border-cocoa has-checked:bg-[#FFF3CD]"
+                  >
+                    <input
+                      type="radio"
+                      value={d.id}
+                      {...register("delivery")}
+                      className="size-5 shrink-0 accent-cocoa"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <b className="block">{d.label}</b>
+                      <small className="block text-sm wrap-anywhere">
+                        {d.id === "pickup" && storefront.data
+                          ? storefront.data.settings.address
+                          : d.eta}
+                      </small>
+                    </span>
+                    <b className="tabular-nums">{fee ? naira(fee) : "Free"}</b>
+                  </label>
+                );
+              })}
             </div>
-          </section>
-
-          <section className={`${card} space-y-3`}>
-            <h2 className="text-2xl sm:text-3xl">2. Delivery or pickup</h2>
-            <div className="space-y-2.5">
-              {config.data.delivery.map((d) => (
-                <label
-                  key={d.id}
-                  className="flex min-h-16 cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-cocoa/10 bg-white px-4 py-3 transition-colors has-checked:border-cocoa has-checked:bg-[#FFE7A3]/60"
-                >
-                  <input
-                    type="radio"
-                    value={d.id}
-                    {...register("delivery")}
-                    className="accent-cocoa"
-                  />
-                  <span className="flex-1">
-                    <b className="block text-sm">{d.label}</b>
-                    <small className="text-xs text-cocoa/65">{d.eta}</small>
-                  </span>
-                  <b className="font-display text-lg">
-                    {d.fee ? naira(d.fee) : "Free"}
-                  </b>
-                </label>
-              ))}
-            </div>
-          </section>
+          </fieldset>
 
           {method !== "pickup" && (
-            <section className={`${card} space-y-4`}>
-              <h2 className="text-2xl sm:text-3xl">3. Delivery address</h2>
-              {field(
-                "address",
-                "Street address",
-                "text",
-                "street-address",
-                "14 Admiralty Way",
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {field(
-                  "city",
-                  "Area or city",
-                  "text",
-                  "address-level2",
-                  "Lekki Phase 1, Lagos",
-                )}
-                {field(
-                  "note",
-                  "Landmark or note (optional)",
-                  "text",
-                  "",
-                  "Call at the gate",
-                )}
+            <section className={card}>
+              <h2 className="text-[28px]">Where to?</h2>
+              <div className="mt-4.5 grid gap-4">
+                {text("address", "Street address", {
+                  autoComplete: "street-address",
+                  placeholder: "14 Admiralty Way",
+                  maxLength: 200,
+                })}
+                {text("city", "Area", {
+                  autoComplete: "address-level2",
+                  placeholder: "Lekki Phase 1",
+                  maxLength: 80,
+                })}
               </div>
             </section>
           )}
+
+          <section className={card}>
+            <h2 className="text-[28px]">Who is it for?</h2>
+            <div className="mt-4.5 grid gap-4">
+              {text("name", "Full name", {
+                autoComplete: "name",
+                placeholder: "Adaeze Okafor",
+                maxLength: 80,
+              })}
+              <div className="grid items-start gap-4 sm:grid-cols-2">
+                {text("phone", "Phone number", {
+                  type: "tel",
+                  autoComplete: "tel",
+                  placeholder: "0801 234 5678",
+                })}
+                {text("email", "Email address", {
+                  type: "email",
+                  autoComplete: "email",
+                  placeholder: "you@example.com",
+                })}
+              </div>
+              {text(
+                "note",
+                "Order note (optional)",
+                { maxLength: 200 },
+                method === "pickup"
+                  ? "Tell us about any food allergy."
+                  : "Tell us about any food allergy, or a landmark near you.",
+              )}
+            </div>
+          </section>
         </div>
 
-        <div className="drop-shadow-[0_3px_6px_rgba(57,36,45,0.14)] lg:sticky lg:top-24">
+        <div className="min-w-0 drop-shadow-[0_3px_6px_rgba(57,36,45,0.14)] lg:sticky lg:top-[calc(var(--header)+1rem)]">
           <aside
-            className={`${card} receipt-edge space-y-4 shadow-none rounded-b-none`}
+            aria-label="Your order"
+            className={`${card} receipt-edge shadow-none`}
           >
-            <h2 className="text-2xl sm:text-3xl">Your order</h2>
-
-            <div className="space-y-2 border-b border-cocoa/10 pb-3">
+            <h2 className="text-[28px]">Your order</h2>
+            <div className={totalRows}>
               {lines.map((l) => (
-                <div key={l.key}>
-                  {row(`${l.qty} × ${l.name}`, naira(l.qty * l.unitPrice))}
-                </div>
+                <p key={l.key}>
+                  <span className="min-w-0 wrap-anywhere">
+                    {l.qty} × {l.name}
+                    {l.options && (
+                      <small className="block text-sm">{l.options}</small>
+                    )}
+                  </span>
+                  <span>{naira(l.qty * l.unitPrice)}</span>
+                </p>
               ))}
             </div>
 
-            <div className="flex gap-2">
+            <div className="mt-3.5 flex gap-2.5">
               <input
                 aria-label="Discount code"
+                aria-invalid={discount.isError}
+                aria-describedby="code-message"
                 placeholder="Discount code"
+                autoCapitalize="characters"
+                autoComplete="off"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className={input}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  // Enter would otherwise place the order.
+                  e.preventDefault();
+                  applyCode();
+                }}
+                className={`${field} mt-0! min-w-0 flex-1`}
               />
               <button
                 type="button"
-                disabled={!code || discount.isPending}
-                onClick={() => discount.mutate(code)}
-                className="btn shrink-0 bg-mango text-cocoa hover:bg-mango/90"
+                disabled={discount.isPending}
+                onClick={applyCode}
+                className="btn min-h-12 shrink-0 border border-cocoa/12 bg-white hover:bg-stone"
               >
                 Apply
               </button>
             </div>
+            <p
+              id="code-message"
+              role="status"
+              className={`text-sm font-bold ${codeMessage ? "mt-2" : ""} ${discount.isError ? "text-berry" : ""}`}
+            >
+              {codeMessage}
+            </p>
 
-            {discount.data && t.off === 0 && (
-              <p className="rounded-xl bg-stone px-3 py-2 text-xs font-medium text-cocoa/75">
-                {discount.data.code} needs a subtotal of{" "}
-                {naira(discount.data.minimum)}.
+            <div className={totalRows}>
+              {t.off > 0 && (
+                <p>
+                  <span>{discount.data?.code} discount</span>
+                  <span>−{naira(t.off)}</span>
+                </p>
+              )}
+              <p>
+                <span>{method === "pickup" ? "Pickup" : "Delivery"}</span>
+                <span>{t.fee ? naira(t.fee) : "Free"}</span>
               </p>
-            )}
-
-            <div className="space-y-1.5 border-t border-cocoa/10 pt-3">
-              {row("Subtotal", naira(t.sub))}
-              {t.off > 0 && row("Discount", `−${naira(t.off)}`)}
-              {row("Delivery", t.fee ? naira(t.fee) : "Free")}
+              <p className="mt-2.5 border-t-2 border-cocoa pt-3.5! text-[22px] font-extrabold">
+                <span>Total</span>
+                <span className="text-berry">{naira(t.total)}</span>
+              </p>
             </div>
 
-            <p className="flex items-baseline justify-between border-t-2 border-cocoa pt-3 font-display text-3xl">
-              <span>Total</span>
-              <span className="text-pink">{naira(t.total)}</span>
-            </p>
-
+            {order.isError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl bg-blush px-3.5 py-2.5 font-bold"
+              >
+                {order.error.message}
+              </p>
+            )}
             <button
               disabled={order.isPending}
-              className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
+              className="btn mt-4 min-h-13 w-full bg-berry text-base text-white tabular-nums"
             >
-              {order.isPending ? "Placing order…" : "Place order"}
+              {order.isPending
+                ? "Placing order…"
+                : `Place order, ${naira(t.total)}`}
             </button>
-
-            <p className="text-center text-xs text-cocoa/60">
-              Encrypted checkout · Instant order confirmation
-            </p>
+            {API_URL && (
+              <p className="mt-2 text-sm">
+                Card details are handled by Paystack.
+              </p>
+            )}
           </aside>
         </div>
       </form>

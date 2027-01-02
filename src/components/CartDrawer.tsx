@@ -1,17 +1,16 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { getCartItemImage } from "@/lib/catalog";
 import { naira, subtotal } from "@/lib/pricing";
 import { useCart, useCartReady } from "@/stores/cart.store";
+import { BagLines } from "./BagLines";
 import { FreeDelivery } from "./FreeDelivery";
 
 export function CartDrawer({ bagCount }: { bagCount: number }) {
   const [open, setOpen] = useState(false);
   const ready = useCartReady();
-  const { lines, setQty, clear } = useCart();
+  const lines = useCart((s) => s.lines);
 
   useEffect(() => {
     if (!open) return;
@@ -103,78 +102,8 @@ export function CartDrawer({ bagCount }: { bagCount: number }) {
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {lines.map((l) => {
-                    const img = getCartItemImage(l.slug);
-                    return (
-                      <div
-                        key={l.key}
-                        className="flex gap-3.5 rounded-2xl border border-cocoa/10 bg-white p-3.5 shadow-2xs"
-                      >
-                        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-stone">
-                          {img ? (
-                            <Image src={img} alt={l.name} fill sizes="80px" className="object-cover" />
-                          ) : (
-                            <div className="grid h-full place-items-center bg-mango/30 font-display text-lg text-cocoa">
-                              {l.name.slice(0, 1)}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex flex-1 flex-col justify-between">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-base leading-tight">{l.name}</h3>
-                              {l.options && (
-                                <p className="mt-0.5 text-xs text-cocoa/60">{l.options}</p>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${l.name}`}
-                              onClick={() => setQty(l.key, 0)}
-                              className="text-xs font-bold text-cocoa/45 hover:text-pink cursor-pointer"
-                            >
-                              ✕
-                            </button>
-                          </div>
-
-                          <div className="mt-2 flex items-center justify-between">
-                            <div className="inline-flex items-center rounded-lg border border-cocoa/15 bg-stone p-0.5">
-                              <button
-                                type="button"
-                                aria-label={`Decrease ${l.name}`}
-                                onClick={() => setQty(l.key, l.qty - 1)}
-                                className="grid size-7 place-items-center rounded-md bg-white text-xs font-bold text-cocoa hover:bg-mango/30 cursor-pointer"
-                              >
-                                −
-                              </button>
-                              <span className="min-w-7 text-center text-xs font-bold">{l.qty}</span>
-                              <button
-                                type="button"
-                                aria-label={`Increase ${l.name}`}
-                                onClick={() => setQty(l.key, l.qty + 1)}
-                                className="grid size-7 place-items-center rounded-md bg-white text-xs font-bold text-cocoa hover:bg-mango/30 cursor-pointer"
-                              >
-                                +
-                              </button>
-                            </div>
-                            <p className="font-display text-lg text-pink">
-                              {naira(l.unitPrice * l.qty)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={clear}
-                    className="pt-1 text-xs font-bold text-cocoa/55 underline underline-offset-4 hover:text-pink cursor-pointer"
-                  >
-                    Clear bag
-                  </button>
+                <div className="grid gap-3">
+                  <BagLines compact />
                 </div>
               )}
             </div>
@@ -183,10 +112,10 @@ export function CartDrawer({ bagCount }: { bagCount: number }) {
               <div className="space-y-3 border-t border-cocoa/10 bg-white p-5">
                 <div className="flex items-baseline justify-between font-display text-2xl">
                   <span>Subtotal</span>
-                  <span className="text-pink">{naira(subtotal(lines))}</span>
+                  <span className="text-berry">{naira(subtotal(lines))}</span>
                 </div>
                 <FreeDelivery total={subtotal(lines)} />
-                <p className="text-xs text-cocoa/60">Delivery options calculated at checkout.</p>
+                <p className="text-sm">Choose delivery at checkout.</p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <Link
                     href="/cart"
@@ -198,9 +127,9 @@ export function CartDrawer({ bagCount }: { bagCount: number }) {
                   <Link
                     href="/checkout"
                     onClick={() => setOpen(false)}
-                    className="btn bg-pink text-white hover:bg-pink/90"
+                    className="btn bg-berry text-white"
                   >
-                    Checkout →
+                    Checkout
                   </Link>
                 </div>
               </div>

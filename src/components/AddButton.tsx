@@ -1,7 +1,7 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
-import type { Line } from "@/lib/pricing";
+import { MAX_QTY, type Line } from "@/lib/pricing";
 import { useCart } from "@/stores/cart.store";
 
 /** Adds a product or deal that has no options, then becomes a quantity stepper. */
@@ -45,7 +45,8 @@ export function AddButton({
         key="add"
         type="button"
         aria-label={qty ? `One more ${line.name}` : `Add ${line.name}`}
-        className={`grid cursor-pointer place-items-center rounded-xl ${qty ? "size-11" : "min-h-11 flex-1 px-5"}`}
+        disabled={qty >= MAX_QTY}
+        className={`grid cursor-pointer place-items-center rounded-xl disabled:cursor-default disabled:opacity-50 ${qty ? "size-11" : "min-h-11 flex-1 px-5"}`}
         onClick={() => {
           add({ ...line, qty: 1 });
           if (!qty) toast.success(`${line.name} added to your bag`);

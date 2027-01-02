@@ -13,3 +13,9 @@ test("pickup needs no address, delivery does", () => {
   assert.ok(checkoutSchema.safeParse({ ...base, delivery: "pickup" }).success);
   assert.ok(!checkoutSchema.safeParse({ ...base, delivery: "standard" }).success);
 });
+test("a phone number can have spaces, and is sent without them", () => {
+  const form = { name: "Ada Obi", email: "a@b.co", address: "", city: "", note: "", delivery: "pickup" };
+  for (const phone of ["0801 234 5678", "+234 801-234-5678"])
+    assert.match(checkoutSchema.parse({ ...form, phone }).phone, /^(0|\+234)8012345678$/);
+  assert.ok(!checkoutSchema.safeParse({ ...form, phone: "0801 234" }).success);
+});

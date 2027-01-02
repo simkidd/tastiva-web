@@ -2,16 +2,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  useId,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
   type SubmitEvent,
 } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { input } from "@/components/ui";
+import { Field, field } from "@/components/Field";
 import { sendEnquiry } from "@/lib/enquiries";
 import css from "./bespoke.module.css";
 
@@ -94,45 +92,6 @@ const shortDate = (date: string) =>
     day: "numeric",
     month: "short",
   });
-
-const field = `${input} mt-1.5 font-normal max-md:text-base aria-invalid:border-berry`;
-
-function Field({
-  label,
-  error,
-  note,
-  children,
-}: {
-  label: string;
-  error?: string;
-  note?: string;
-  children: (a11y: {
-    "aria-invalid": boolean;
-    "aria-describedby"?: string;
-  }) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div>
-      <label className="block text-[15px] font-bold">
-        {label}
-        {children({
-          "aria-invalid": !!error,
-          "aria-describedby": error || note ? id : undefined,
-        })}
-      </label>
-      <div id={id}>
-        {error ? (
-          <p role="alert" className="mt-1.5 text-sm font-bold text-berry">
-            {error}
-          </p>
-        ) : (
-          note && <p className="mt-1.5 text-sm">{note}</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function Ticket({
   values: v,

@@ -2,9 +2,7 @@
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { Product } from "@/lib/catalog";
-import { naira, unitPrice, type Line } from "@/lib/pricing";
-
-const MOST = 20;
+import { MAX_QTY, naira, unitPrice, type Line } from "@/lib/pricing";
 
 /** The size, extras and amount someone is choosing for one product. */
 export function useChoice(p: Product) {
@@ -118,7 +116,7 @@ export function Amount({ choice }: { choice: Choice }) {
       <button
         type="button"
         aria-label="One more"
-        disabled={choice.qty >= MOST}
+        disabled={choice.qty >= MAX_QTY}
         onClick={() => choice.setQty(choice.qty + 1)}
         className={button}
       >

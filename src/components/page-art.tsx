@@ -164,6 +164,19 @@ export const pageArt = {
       </>
     ),
   },
+  plate: {
+    bg: "#ffdcc4",
+    drawing: (
+      <>
+        <circle fill="#fff" cx="80" cy="82" r="46" />
+        <circle fill="none" cx="80" cy="82" r="30" />
+        <circle cx="70" cy="77" r="4" fill="#39242d" stroke="none" />
+        <circle cx="90" cy="77" r="4" fill="#39242d" stroke="none" />
+        <path fill="none" d="M69 96q11-10 22 0" />
+        <path fill="none" d="M10 40v22q0 9 8 9t8-9V40M18 40v88M142 128V40q12 12 12 34h-12" />
+      </>
+    ),
+  },
 };
 
 export type PageArt = keyof typeof pageArt;

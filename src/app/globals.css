@@ -244,6 +244,7 @@
 @media (max-width: 1023px) {
   body:has(.tab-bar) {
     --tab-bar: calc(67px + env(safe-area-inset-bottom));
+    --tab-space: var(--tab-bar);
     padding-bottom: var(--tab-bar);
   }
   /* Out of the way while someone types, so it never sits on the keyboard. */
@@ -259,10 +260,12 @@
             ),
           textarea
         ):focus
-    )
+    ) {
+    --tab-space: 0px;
     .tab-bar {
-    visibility: hidden;
-    transition: none;
+      visibility: hidden;
+      transition: none;
+    }
   }
 }
 

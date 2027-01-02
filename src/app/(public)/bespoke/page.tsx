@@ -8,27 +8,6 @@ export const metadata: Metadata = {
   description: "Custom celebration cakes, office catering, event platters, and curated gift hampers made to order.",
 };
 
-const showcases = [
-  {
-    badge: "48h notice",
-    title: "Custom cakes",
-    desc: "Multi-tier sponges, custom colour palettes, hand-piped inscriptions, and dietary-friendly bakes.",
-    tint: "bg-[#FFDCC4]",
-  },
-  {
-    badge: "Serves 10 – 200+",
-    title: "Office & events",
-    desc: "Hot jollof trays, suya platters, pastry boxes, and chilled zobo or smoothie bottles for your team.",
-    tint: "bg-[#FFE7A3]",
-  },
-  {
-    badge: "Branded ribbon",
-    title: "Gift hampers",
-    desc: "Fresh seasonal fruit baskets paired with artisan brownies, chin-chin jars, and cold-pressed juices.",
-    tint: "bg-[#FFD0E0]",
-  },
-] as const;
-
 export default function BespokePage() {
   return (
     <>
@@ -39,17 +18,7 @@ export default function BespokePage() {
         slim
       />
 
-      <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="grid gap-4 md:grid-cols-3">
-          {showcases.map((s) => (
-            <div key={s.title} className={`rounded-3xl p-6 text-cocoa shadow-xs ${s.tint}`}>
-              <span className="sticker mb-3 bg-white text-cocoa">{s.badge}</span>
-              <h2 className="text-3xl">{s.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-cocoa/80">{s.desc}</p>
-            </div>
-          ))}
-        </div>
-
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-5 sm:px-6 md:py-7.5">
         <BespokeForm />
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-cocoa/10 bg-white p-6 shadow-xs">

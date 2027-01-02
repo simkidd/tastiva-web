@@ -6,5 +6,4 @@
 | products/parfait-2.jpg | https://www.pexels.com/photo/sliced-fresh-fruits-berries-and-yogurt-in-clear-glasses-11182255/ | Jana Ohajdova | Pexels | 2026-12-30 |
 
 ## Homepage files expected in public/images/
-hero-fresh, hero-meals, hero-sips, hero-bakes, hero-treats (transparent cut-outs);
-step-browse, step-order, step-enjoy, meals, sips, bakes, treats, party-office, party-game, party-birthday, brand (all .webp)
+party-office, party-game, party-birthday (.webp, .png or .jpg)

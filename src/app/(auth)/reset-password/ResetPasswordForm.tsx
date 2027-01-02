@@ -1,13 +1,14 @@
 "use client";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
-import { card, input } from "@/components/ui";
-import { api, API_URL } from "@/lib/api";
+import { z } from "zod";
+import { AuthPage, Problem, textLink } from "@/components/AuthForm";
+import { PasswordField } from "@/components/PasswordField";
+import { api, API_URL, errorText } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -22,7 +23,7 @@ type V = z.infer<typeof schema>;
 export function ResetPasswordForm() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const [showPw, setShowPw] = useState(false);
+  const [failed, setFailed] = useState("");
   const {
     register,
     handleSubmit,
@@ -33,6 +34,7 @@ export function ResetPasswordForm() {
   });
 
   const submit = async ({ password }: V) => {
+    setFailed("");
     if (!API_URL) {
       toast.info("Preview build: no password was changed.");
       return;
@@ -40,7 +42,7 @@ export function ResetPasswordForm() {
     // The emailed link carries the token after the #, which browsers never send to a server.
     const token = window.location.hash.slice(1);
     if (!token) {
-      toast.error("This reset link is incomplete. Request a new one.");
+      setFailed("This reset link is incomplete. Request a new one.");
       return;
     }
     try {
@@ -49,76 +51,39 @@ export function ResetPasswordForm() {
       useSession.getState().setUser(null);
       router.replace("/login");
     } catch (e) {
-      toast.error((e as Error).message);
+      setFailed(errorText(e));
     }
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <h1 className="text-4xl sm:text-5xl">New password</h1>
-          <p className="mt-2 text-sm text-cocoa/70">
-            Choose a new password for your Tastiva account.
-          </p>
-        </div>
-
-        <form
-          noValidate
-          onSubmit={handleSubmit(submit)}
-          className={`${card} space-y-4`}
+    <AuthPage
+      title="New password"
+      sub="Choose a new password for your Tastiva account."
+    >
+      <form noValidate onSubmit={handleSubmit(submit)} className="grid gap-4">
+        <PasswordField
+          {...register("password")}
+          label="New password"
+          error={errors.password?.message}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+        />
+        <Problem>{failed}</Problem>
+        <button
+          disabled={!hydrated || isSubmitting}
+          className="btn btn-lg min-h-13 w-full bg-berry text-white"
         >
-          <label className="block space-y-1 text-sm font-bold">
-            <span>New password</span>
-            <div className="relative">
-              <input
-                {...register("password")}
-                type={showPw ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="At least 8 characters"
-                className={`${input} pr-16`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-cocoa/60 hover:text-cocoa"
-              >
-                {showPw ? "Hide" : "Show"}
-              </button>
-            </div>
-            {errors.password?.message && (
-              <span
-                role="alert"
-                className="block text-xs font-semibold text-pink"
-              >
-                {errors.password.message}
-              </span>
-            )}
-          </label>
-
-          <button
-            disabled={!hydrated || isSubmitting}
-            className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
-          >
-            Save new password
-          </button>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cocoa/10 pt-3 text-sm">
-            <Link
-              href="/login"
-              className="font-bold text-cocoa underline underline-offset-4 hover:text-pink"
-            >
-              ← Back to sign in
-            </Link>
-            <Link
-              href="/forgot-password"
-              className="font-medium text-cocoa/70 underline underline-offset-4 hover:text-cocoa"
-            >
-              Request a new link
-            </Link>
-          </div>
-        </form>
+          Save new password
+        </button>
+      </form>
+      <div className="mt-3 flex flex-wrap justify-between gap-x-5">
+        <Link href="/login" className={textLink}>
+          Back to sign in
+        </Link>
+        <Link href="/forgot-password" className={textLink}>
+          Request a new link
+        </Link>
       </div>
-    </div>
+    </AuthPage>
   );
 }

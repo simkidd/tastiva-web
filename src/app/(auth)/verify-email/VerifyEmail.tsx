@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { card } from "@/components/ui";
-import { api, API_URL } from "@/lib/api";
+import { AuthPage, Problem } from "@/components/AuthForm";
+import { api, API_URL, errorText } from "@/lib/api";
 
 export function VerifyEmail() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
 
   // A button rather than an automatic call, so email link scanners don't use up the token.
   const confirm = async () => {
@@ -17,54 +18,50 @@ export function VerifyEmail() {
     }
     const token = window.location.hash.slice(1);
     if (!token) {
-      toast.error("This link is incomplete. Send a new one from your account.");
+      setFailed("This link is incomplete. Send a new one from your account.");
       return;
     }
+    setFailed("");
     setBusy(true);
     try {
       await api("/auth/verify-email", { token });
       setDone(true);
     } catch (e) {
-      toast.error((e as Error).message);
+      setFailed(errorText(e));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center" aria-live="polite">
-          <h1 className="text-4xl sm:text-5xl">
-            {done ? "Email confirmed" : "Confirm your email"}
-          </h1>
-          <p className="mt-2 text-sm text-cocoa/70">
-            {done
-              ? "Thank you. Your account is all set."
-              : "One tap and your Tastiva account is all set."}
-          </p>
-        </div>
-
-        <div className={card}>
-          {done ? (
-            <Link
-              href="/account"
-              className="btn btn-lg w-full bg-cocoa text-white hover:bg-cocoa/90"
-            >
-              Go to my account
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={busy}
-              className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
-            >
-              Confirm email
-            </button>
-          )}
-        </div>
+    <AuthPage
+      title={done ? "Email confirmed" : "Confirm your email"}
+      sub={
+        done
+          ? "Thank you. Your account is all set."
+          : "One tap and your Tastiva account is all set."
+      }
+    >
+      <div role="status" className="grid gap-4">
+        {done ? (
+          <Link
+            href="/account"
+            className="btn btn-lg min-h-13 w-full bg-cocoa text-white"
+          >
+            Go to my account
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={busy}
+            className="btn btn-lg min-h-13 w-full bg-berry text-white"
+          >
+            Confirm email
+          </button>
+        )}
+        <Problem>{failed}</Problem>
       </div>
-    </div>
+    </AuthPage>
   );
 }

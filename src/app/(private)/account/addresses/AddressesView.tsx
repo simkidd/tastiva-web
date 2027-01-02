@@ -1,74 +1,97 @@
 "use client";
 import { toast } from "sonner";
-import { useSession } from "@/lib/auth";
-import { card, input } from "@/components/ui";
+import { Field, field } from "@/components/Field";
+import { card } from "@/components/ui";
+import { useSession, type Address } from "@/lib/auth";
 
 export function AddressesView() {
   const { addresses, setAddresses } = useSession();
 
-  const add = (e: React.FormEvent<HTMLFormElement>) => {
+  const add = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k)).trim();
     if (!v("label") || !v("street") || !v("city")) return;
     setAddresses([
       ...addresses,
-      { id: crypto.randomUUID(), label: v("label"), street: v("street"), city: v("city") },
+      {
+        id: crypto.randomUUID(),
+        label: v("label"),
+        street: v("street"),
+        city: v("city"),
+      },
     ]);
     e.currentTarget.reset();
     toast.success("Address saved");
   };
+  const remove = (gone: Address) => {
+    setAddresses(addresses.filter((a) => a.id !== gone.id));
+    toast.success(`${gone.label} removed`, {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          setAddresses([...useSession.getState().addresses, gone]),
+      },
+    });
+  };
+  const text = (name: string, label: string, placeholder: string) => (
+    <Field label={label}>
+      {() => (
+        <input
+          name={name}
+          required
+          maxLength={200}
+          placeholder={placeholder}
+          className={field}
+        />
+      )}
+    </Field>
+  );
 
   return (
-    <div className="space-y-5">
-      {addresses.length === 0 ? (
-        <div className={`${card} text-center`}>
-          <p className="text-sm text-cocoa/70">No saved addresses yet. Add one below.</p>
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {addresses.map((a) => (
-            <div key={a.id} className={`${card} flex items-start justify-between gap-3`}>
-              <div className="space-y-1 text-sm">
-                <span className="inline-block rounded-full bg-mango/30 px-2.5 py-0.5 text-xs font-bold uppercase">
-                  {a.label}
-                </span>
-                <p className="font-semibold">{a.street}</p>
-                <p className="text-cocoa/65">{a.city}</p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm text-cocoa/60 underline underline-offset-4 hover:text-pink"
-                onClick={() => {
-                  setAddresses(addresses.filter((x) => x.id !== a.id));
-                  toast.success(`${a.label} removed`);
-                }}
+    <>
+      <section className={card}>
+        <h2 className="text-[28px]">Your addresses</h2>
+        <p className="mt-2">
+          {addresses.length ? "" : "You have no addresses yet. "}
+          They are kept on this device until you sign out.
+        </p>
+        {addresses.length > 0 && (
+          <ul className="mt-3">
+            {addresses.map((a) => (
+              <li
+                key={a.id}
+                className="flex items-center justify-between gap-4 border-t border-cocoa/12 py-3"
               >
-                Remove
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+                <p className="min-w-0 wrap-anywhere">
+                  <b className="block">{a.label}</b>
+                  {a.street}, {a.city}
+                </p>
+                <button
+                  type="button"
+                  aria-label={`Remove ${a.label}`}
+                  className="min-h-11 shrink-0 cursor-pointer font-bold underline underline-offset-4"
+                  onClick={() => remove(a)}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <form onSubmit={add} className={`${card} space-y-4`}>
-        <h2 className="text-2xl sm:text-3xl">Add an address</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-sm font-bold sm:col-span-2">
-            <span>Label (e.g. Home, Office)</span>
-            <input name="label" required placeholder="Home" className={input} />
-          </label>
-          <label className="block space-y-1 text-sm font-bold">
-            <span>Street address</span>
-            <input name="street" required placeholder="14 Admiralty Way" className={input} />
-          </label>
-          <label className="block space-y-1 text-sm font-bold">
-            <span>Area or city</span>
-            <input name="city" required placeholder="Lekki Phase 1, Lagos" className={input} />
-          </label>
+      <form onSubmit={add} className={card}>
+        <h2 className="text-[28px]">Add an address</h2>
+        <div className="mt-4.5 grid max-w-[520px] gap-4">
+          {text("label", "Name, such as Home or Office", "Home")}
+          {text("street", "Street address", "14 Admiralty Way")}
+          {text("city", "Area", "Lekki Phase 1")}
+          <button className="btn min-h-13 justify-self-start bg-berry text-base text-white">
+            Save address
+          </button>
         </div>
-        <button className="btn bg-pink text-white hover:bg-pink/90">Add address</button>
       </form>
-    </div>
+    </>
   );
 }

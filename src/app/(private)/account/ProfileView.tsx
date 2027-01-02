@@ -1,71 +1,79 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useSession } from "@/lib/auth";
-import { card, input } from "@/components/ui";
+import { Problem } from "@/components/AuthForm";
+import { Field, field } from "@/components/Field";
+import { card } from "@/components/ui";
+import { errorText } from "@/lib/api";
+import { saveName, useSession } from "@/lib/auth";
 
 export function ProfileView() {
-  const { user, addresses, setUser } = useSession();
+  const { user, setUser } = useSession();
   const [name, setName] = useState(user?.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const [tooShort, setTooShort] = useState(false);
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/account/addresses" className={`${card} flex items-center justify-between transition-all hover:-translate-y-0.5 hover:shadow-md`}>
-          <div>
-            <p className="text-xs font-bold tracking-wider text-cocoa/55 uppercase">Saved addresses</p>
-            <p className="mt-1 font-display text-3xl text-cocoa">{addresses.length}</p>
-          </div>
-          <span className="rounded-full bg-mango/30 px-3 py-1 text-xs font-bold text-cocoa">
-            Manage →
-          </span>
-        </Link>
-
-        <Link href="/account/orders" className={`${card} flex items-center justify-between transition-all hover:-translate-y-0.5 hover:shadow-md`}>
-          <div>
-            <p className="text-xs font-bold tracking-wider text-cocoa/55 uppercase">Order history</p>
-            <p className="mt-1 font-display text-2xl text-pink">View orders</p>
-          </div>
-          <span className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-pink">
-            Track →
-          </span>
-        </Link>
+    <form
+      noValidate
+      className={card}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const wanted = name.trim();
+        setTooShort(wanted.length < 2);
+        if (!user || wanted.length < 2) return;
+        setFailed("");
+        setBusy(true);
+        try {
+          await saveName(wanted);
+          setUser({ ...user, name: wanted });
+          toast.success("Name saved");
+        } catch (e) {
+          setFailed(errorText(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h2 className="text-[28px]">Your details</h2>
+      <div className="mt-4.5 grid max-w-[520px] gap-4">
+        <Field
+          label="Full name"
+          error={tooShort ? "Enter your name" : undefined}
+        >
+          {(a11y) => (
+            <input
+              {...a11y}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              maxLength={80}
+              className={field}
+            />
+          )}
+        </Field>
+        <Field
+          label="Email address"
+          note="To change your email, contact us."
+        >
+          {(a11y) => (
+            <input
+              {...a11y}
+              value={user?.email ?? ""}
+              readOnly
+              className={`${field} bg-stone!`}
+            />
+          )}
+        </Field>
+        <Problem>{failed}</Problem>
+        <button
+          disabled={busy}
+          className="btn min-h-13 justify-self-start bg-berry text-base text-white"
+        >
+          Save name
+        </button>
       </div>
-
-      <form
-        className={`${card} space-y-4`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (user && name.trim().length > 1) {
-            setUser({ ...user, name: name.trim() });
-            toast.success("Profile updated");
-          }
-        }}
-      >
-        <div>
-          <h2 className="text-2xl sm:text-3xl">Profile details</h2>
-          <p className="mt-1 text-xs text-cocoa/65">Update your display name for faster checkouts.</p>
-        </div>
-
-        <label className="block space-y-1 text-sm font-bold">
-          <span>Full name</span>
-          <input
-            required
-            minLength={2}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={input}
-          />
-        </label>
-
-        <label className="block space-y-1 text-sm font-bold">
-          <span>Email address</span>
-          <input value={user?.email ?? ""} disabled className={`${input} bg-stone text-cocoa/60`} />
-        </label>
-
-        <button className="btn bg-pink text-white hover:bg-pink/90">Save changes</button>
-      </form>
-    </div>
+    </form>
   );
 }

@@ -46,6 +46,9 @@ export async function signIn(v: {
     return (await api<User>(v.name ? "/auth/register" : "/auth/login", v)).data;
   return { name: v.name ?? v.email.split("@")[0], email: v.email };
 }
+export async function saveName(name: string) {
+  if (API_URL) await api("/users/me", { name }, "PATCH");
+}
 export async function forgotPassword(email: string) {
   if (API_URL) await api("/auth/forgot-password", { email });
 }

@@ -3,16 +3,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { SIGN_IN_ENDED } from "@/lib/api";
+import { errorText, SIGN_IN_ENDED } from "@/lib/api";
 import { markSignedIn, signOut, useSession } from "@/lib/auth";
 import { accountSignInPage } from "@/lib/next-page";
-import { card, PageHead } from "@/components/ui";
+import { PageHead } from "@/components/ui";
 import { VerifyNotice } from "@/components/VerifyNotice";
 
 const tabs = [
   ["Profile", "/account"],
-  ["Saved addresses", "/account/addresses"],
-  ["Order history", "/account/orders"],
+  ["Orders", "/account/orders"],
+  ["Addresses", "/account/addresses"],
 ] as const;
 
 export function AccountShell({ children }: { children: React.ReactNode }) {
@@ -40,21 +40,6 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     if (!user) router.replace(accountSignInPage(pathname));
   }, [ready, user, router, pathname]);
 
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6">
-        <p className="text-sm font-bold text-cocoa/60">Loading your account…</p>
-      </div>
-    );
-  }
-
-  const initials = user.name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-
   const leave = async () => {
     try {
       await signOut();
@@ -63,67 +48,56 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
       // A full page load, so none of this customer's details stay in memory.
       window.location.replace("/login");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(e));
     }
   };
+  const item =
+    "flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl px-3.5 font-bold whitespace-nowrap hover:bg-[#F3EBE8] aria-[current]:bg-cocoa aria-[current]:text-white";
 
   return (
     <>
       <PageHead
         title="My account"
-        sub={`Signed in as ${user.email}`}
+        sub={user ? `Signed in as ${user.email}` : undefined}
         art="person"
+        slim
       />
-      <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 sm:px-6 md:grid-cols-[16rem_1fr]">
-        <aside className={`${card} space-y-5`}>
-          <div className="flex items-center gap-3 border-b border-cocoa/10 pb-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-pink font-display text-xl font-bold text-white">
-              {initials || "T"}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate font-bold text-cocoa">{user.name}</p>
-              <p className="truncate text-xs text-cocoa/60">{user.email}</p>
-            </div>
-          </div>
-
-          <nav aria-label="Account" className="flex flex-wrap gap-1.5 md:flex-col">
-            {tabs.map(([label, href]) => {
-              const active =
-                href === "/account"
-                  ? pathname === "/account"
-                  : pathname.startsWith(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`flex min-h-10 items-center rounded-xl px-3.5 text-sm font-bold transition-colors ${
-                    active
-                      ? "bg-mango text-cocoa"
-                      : "text-cocoa/75 hover:bg-stone hover:text-cocoa"
-                  }`}
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="border-t border-cocoa/10 pt-4">
-            <button
-              type="button"
-              onClick={leave}
-              className="btn btn-sm w-full border border-cocoa/15 bg-white text-cocoa/80 hover:border-pink hover:text-pink"
-            >
+      {user ? (
+        <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 pt-6 pb-16 md:px-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 lg:pt-9">
+          <nav
+            aria-label="Account"
+            className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0"
+          >
+            {tabs.map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={
+                  (
+                    href === "/account"
+                      ? pathname === href
+                      : pathname.startsWith(href)
+                  )
+                    ? "page"
+                    : undefined
+                }
+                className={item}
+              >
+                {label}
+              </Link>
+            ))}
+            <button type="button" onClick={leave} className={item}>
               Sign out
             </button>
+          </nav>
+          <div className="grid min-w-0 gap-3.5">
+            <VerifyNotice />
+            {children}
           </div>
-        </aside>
-
-        <div className="min-w-0 space-y-5">
-          <VerifyNotice />
-          {children}
         </div>
-      </div>
+      ) : (
+        <p className="py-16 text-center font-bold">Loading your account…</p>
+      )}
     </>
   );
 }

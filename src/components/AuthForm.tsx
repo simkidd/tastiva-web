@@ -1,18 +1,67 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { toast } from "sonner";
+import { errorText } from "@/lib/api";
 import { forgotPassword, signIn, useSession } from "@/lib/auth";
-import { API_URL } from "@/lib/api";
 import { nextAccountPage } from "@/lib/next-page";
 import { useHydrated } from "@/lib/use-hydrated";
-import { card, input } from "./ui";
+import { Field, field } from "./Field";
+import { PasswordField } from "./PasswordField";
+import { card, PageHead } from "./ui";
 
 type Mode = "login" | "register" | "forgot";
 type V = { name: string; email: string; password: string };
+
+const words = {
+  login: {
+    title: "Welcome back",
+    sub: "Sign in to see your orders.",
+    button: "Sign in",
+  },
+  register: {
+    title: "Join Tastiva",
+    sub: "Keep all your orders in one place.",
+    button: "Create account",
+  },
+  forgot: {
+    title: "Forgot your password?",
+    sub: "Enter your email and we’ll send you a link to choose a new one.",
+    button: "Send reset link",
+  },
+};
+
+export const textLink =
+  "inline-flex min-h-11 items-center font-bold underline underline-offset-4";
+
+/** Header and box shared by the sign-in, password and email pages. */
+export function AuthPage({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <PageHead title={title} sub={sub} art="person" slim />
+      <div className="mx-auto w-full max-w-[520px] px-4 pt-7 pb-16">
+        <div className={card}>{children}</div>
+      </div>
+    </>
+  );
+}
+
+export const Problem = ({ children }: { children?: string }) =>
+  children ? (
+    <p role="alert" className="rounded-xl bg-blush px-3.5 py-2.5 font-bold">
+      {children}
+    </p>
+  ) : null;
 
 // A full page load, so nothing kept from before signing in is shown.
 const openAccount = () =>
@@ -23,7 +72,8 @@ const openAccount = () =>
 export function AuthForm({ mode }: { mode: Mode }) {
   const setUser = useSession((s) => s.setUser);
   const hydrated = useHydrated();
-  const [showPw, setShowPw] = useState(false);
+  const [failed, setFailed] = useState("");
+  const [linkSent, setLinkSent] = useState("");
 
   // Someone still signed in can lose the cookie that proxy.ts looks for. Put it back.
   useEffect(() => {
@@ -48,7 +98,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
         ? z.string()
         : z.string().min(8, "Use at least 8 characters"),
   });
-
   const {
     register,
     handleSubmit,
@@ -58,11 +107,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
     defaultValues: { name: "", email: "", password: "" },
   });
 
+  // Registered in the order they appear, so the cursor goes to the first one that needs fixing.
+  const boxes = {
+    name: register("name"),
+    email: register("email"),
+    password: register("password"),
+  };
+
   const submit = async (v: V) => {
+    setFailed("");
     try {
       if (mode === "forgot") {
         await forgotPassword(v.email);
-        toast.info("If that account exists, a reset link is on its way.");
+        setLinkSent(v.email);
         return;
       }
       setUser(
@@ -74,148 +131,92 @@ export function AuthForm({ mode }: { mode: Mode }) {
       );
       openAccount();
     } catch (e) {
-      toast.error((e as Error).message);
+      setFailed(errorText(e));
     }
   };
 
-  const title = {
-    login: "Welcome back",
-    register: "Join Tastiva",
-    forgot: "Reset password",
-  }[mode];
+  const { title, sub, button } = words[mode];
 
-  const subtitle = {
-    login: "Sign in to view your saved addresses and past orders.",
-    register: "Create an account for faster checkouts and order history.",
-    forgot: "Enter your email and we’ll send you a reset link.",
-  }[mode];
+  if (linkSent)
+    return (
+      <AuthPage title="Check your email" sub="The link opens a page to choose a new password.">
+        <p role="status" className="wrap-anywhere">
+          If <b>{linkSent}</b> has an account, a reset link is on its way. Look
+          in your spam folder if it doesn’t arrive.
+        </p>
+        <button
+          type="button"
+          onClick={() => setLinkSent("")}
+          className="btn mt-5 border border-cocoa/12 bg-white hover:bg-stone"
+        >
+          Use another email
+        </button>
+      </AuthPage>
+    );
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <h1 className="text-4xl sm:text-5xl">{title}</h1>
-          <p className="mt-2 text-sm text-cocoa/70">{subtitle}</p>
-        </div>
-
-        <form
-          noValidate
-          onSubmit={handleSubmit(submit)}
-          className={`${card} space-y-4`}
-        >
-          {mode === "register" && (
-            <label className="block space-y-1 text-sm font-bold">
-              <span>Full name</span>
+    <AuthPage title={title} sub={sub}>
+      <form noValidate onSubmit={handleSubmit(submit)} className="grid gap-4">
+        {mode === "register" && (
+          <Field label="Full name" error={errors.name?.message}>
+            {(a11y) => (
               <input
-                {...register("name")}
-                type="text"
+                {...boxes.name}
+                {...a11y}
                 autoComplete="name"
                 placeholder="Adaeze Okafor"
-                className={input}
+                className={field}
               />
-              {errors.name?.message && (
-                <span
-                  role="alert"
-                  className="block text-xs font-semibold text-pink"
-                >
-                  {errors.name.message}
-                </span>
-              )}
-            </label>
-          )}
-
-          <label className="block space-y-1 text-sm font-bold">
-            <span>Email address</span>
+            )}
+          </Field>
+        )}
+        <Field label="Email address" error={errors.email?.message}>
+          {(a11y) => (
             <input
-              {...register("email")}
+              {...boxes.email}
+              {...a11y}
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
-              className={input}
+              className={field}
             />
-            {errors.email?.message && (
-              <span
-                role="alert"
-                className="block text-xs font-semibold text-pink"
-              >
-                {errors.email.message}
-              </span>
-            )}
-          </label>
-
-          {mode !== "forgot" && (
-            <label className="block space-y-1 text-sm font-bold">
-              <span>Password</span>
-              <div className="relative">
-                <input
-                  {...register("password")}
-                  type={showPw ? "text" : "password"}
-                  autoComplete={
-                    mode === "register" ? "new-password" : "current-password"
-                  }
-                  placeholder="At least 8 characters"
-                  className={`${input} pr-16`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw((v) => !v)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-cocoa/60 hover:text-cocoa"
-                >
-                  {showPw ? "Hide" : "Show"}
-                </button>
-              </div>
-              {errors.password?.message && (
-                <span
-                  role="alert"
-                  className="block text-xs font-semibold text-pink"
-                >
-                  {errors.password.message}
-                </span>
-              )}
-            </label>
           )}
-
-          <button
-            disabled={!hydrated || isSubmitting}
-            className="btn btn-lg w-full bg-pink text-white hover:bg-pink/90"
-          >
-            {
-              {
-                login: "Sign in",
-                register: "Create account",
-                forgot: "Send reset link",
-              }[mode]
+        </Field>
+        {mode !== "forgot" && (
+          <PasswordField
+            {...boxes.password}
+            label="Password"
+            error={errors.password?.message}
+            autoComplete={
+              mode === "register" ? "new-password" : "current-password"
             }
-          </button>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cocoa/10 pt-3 text-sm">
-            {mode !== "login" && (
-              <Link
-                href="/login"
-                className="font-bold text-cocoa underline underline-offset-4 hover:text-pink"
-              >
-                ← Back to sign in
-              </Link>
-            )}
-            {mode === "login" && (
-              <>
-                <Link
-                  href="/register"
-                  className="font-bold text-pink underline underline-offset-4"
-                >
-                  Create account
-                </Link>
-                <Link
-                  href="/forgot-password"
-                  className="font-medium text-cocoa/70 underline underline-offset-4 hover:text-cocoa"
-                >
-                  Forgot password?
-                </Link>
-              </>
-            )}
-          </div>
-        </form>
+            placeholder="At least 8 characters"
+          />
+        )}
+        <Problem>{failed}</Problem>
+        <button
+          disabled={!hydrated || isSubmitting}
+          className="btn btn-lg min-h-13 w-full bg-berry text-white"
+        >
+          {button}
+        </button>
+      </form>
+      <div className="mt-3 flex flex-wrap justify-between gap-x-5">
+        {mode === "login" ? (
+          <>
+            <Link href="/register" className={textLink}>
+              Create account
+            </Link>
+            <Link href="/forgot-password" className={textLink}>
+              Forgot password?
+            </Link>
+          </>
+        ) : (
+          <Link href="/login" className={textLink}>
+            {mode === "register" ? "I already have an account" : "Back to sign in"}
+          </Link>
+        )}
       </div>
-    </div>
+    </AuthPage>
   );
 }

@@ -13,6 +13,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+/** What to tell the customer. The browser's own words for a lost connection mean little to them. */
+export const errorText = (e: unknown) =>
+  e instanceof ApiError ? e.message : "Something went wrong. Check your connection, then try again.";
 /** Sent to the window when the API says the sign-in has ended. */
 export const SIGN_IN_ENDED = "tastiva-sign-in-ended";
 let refreshing: Promise<boolean> | undefined;

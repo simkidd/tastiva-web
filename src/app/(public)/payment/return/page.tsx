@@ -1,9 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHead } from "@/components/ui";
 import { api, API_URL } from "@/lib/api";
-import { card, PageHead } from "@/components/ui";
+import { PaidBag } from "./PaidBag";
 
-export const metadata: Metadata = { title: "Payment status", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Payment",
+  robots: { index: false },
+};
+
+const results = {
+  success: ["Payment confirmed", "Your order is paid for. Thank you."],
+  pending: [
+    "Payment still pending",
+    "Your bank has not confirmed yet. Please do not pay again. Check in a few minutes.",
+  ],
+  failed: [
+    "Payment did not go through",
+    "You have not been marked as paid. Your bag is still here, so you can try again.",
+  ],
+  unknown: [
+    "We couldn’t check your payment",
+    "Please do not pay again yet. Check again in a few minutes, or contact us.",
+  ],
+  none: ["No payment to check", "Looking for an order? You can track it here."],
+};
 
 export default async function PaymentReturnPage({
   searchParams,
@@ -11,41 +32,58 @@ export default async function PaymentReturnPage({
   searchParams: Promise<{ reference?: string }>;
 }) {
   const { reference } = await searchParams;
-  let message = "There is no payment to verify.";
+  let result: keyof typeof results = "none";
   let order = "";
 
   if (API_URL && reference) {
     try {
-      const { data } = await api<{ status: "success" | "failed" | "pending"; orderNumber: string }>(
-        `/payments/verify/${encodeURIComponent(reference)}`
-      );
+      const { data } = await api<{
+        status: "success" | "failed" | "pending";
+        orderNumber: string;
+      }>(`/payments/verify/${encodeURIComponent(reference)}`);
+      result = data.status;
       order = data.orderNumber;
-      message = {
-        success: "Payment confirmed.",
-        failed: "Payment failed. You have not been marked as paid.",
-        pending: "Payment is still pending. Check again shortly.",
-      }[data.status];
     } catch {
-      message = "We couldn’t check this payment. Refresh before paying again.";
+      result = "unknown";
     }
   }
 
+  const [title, text] = results[result];
+  const again = `/payment/return?reference=${encodeURIComponent(reference ?? "")}`;
+  const main = "btn min-h-13 bg-berry text-white";
+  const other = "btn min-h-13 border border-cocoa/12 bg-white hover:bg-stone";
+
   return (
     <>
-      <PageHead title="Payment status" sub={message} art="coins" />
-      <div className="mx-auto max-w-md px-4 py-10 text-center sm:px-6">
-        <div className={`${card} space-y-4`}>
-          <p className="text-sm text-cocoa/75">{message}</p>
-          {order ? (
-            <Link className="btn w-full bg-pink text-white hover:bg-pink/90" href={`/order/${order}`}>
+      <PageHead title={title} sub={text} art="coins" />
+      <div className="mx-auto flex max-w-6xl flex-wrap gap-2.5 px-4 pt-8 pb-16 md:px-6">
+        {result === "success" && (
+          <>
+            <PaidBag order={order} />
+            <Link href={`/order/${order}`} className={main}>
               View order
             </Link>
-          ) : (
-            <Link className="btn w-full bg-cocoa text-white hover:bg-cocoa/90" href="/track">
-              Track an order
-            </Link>
-          )}
-        </div>
+          </>
+        )}
+        {(result === "pending" || result === "unknown") && (
+          // A full page load, so the payment is checked again.
+          <a href={again} className={main}>
+            Check again
+          </a>
+        )}
+        {result === "failed" && (
+          <Link href="/checkout" className={main}>
+            Try again
+          </Link>
+        )}
+        {result === "none" && (
+          <Link href="/track" className={main}>
+            Track an order
+          </Link>
+        )}
+        <Link href="/contact" className={other}>
+          Get help
+        </Link>
       </div>
     </>
   );

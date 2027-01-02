@@ -13,6 +13,7 @@ import { checkDiscount, placeOrder } from "@/lib/orders";
 import { naira, totals } from "@/lib/pricing";
 import { checkoutSchema, type CheckoutForm } from "@/lib/schema";
 import { getStorefront } from "@/lib/storefront";
+import { startPaying } from "@/lib/tracking";
 import { useCart, useCartReady } from "@/stores/cart.store";
 
 const head = <PageHead title="Checkout" art="card" slim />;
@@ -51,8 +52,13 @@ export function CheckoutView() {
   const order = useMutation({
     mutationFn: (form: CheckoutForm) => placeOrder(form, lines, discount.data),
     onSuccess: (o) => {
-      if (o.paymentUrl) window.location.assign(o.paymentUrl);
-      else router.push(`/order/${o.number}`);
+      if (o.paymentUrl) {
+        // The bag is emptied once the payment goes through, so a failed one can be retried.
+        startPaying(o.number);
+        window.location.assign(o.paymentUrl);
+        return;
+      }
+      router.push(`/order/${o.number}`);
       clear();
     },
   });
@@ -76,12 +82,12 @@ export function CheckoutView() {
       order.data.paymentUrl
         ? "Taking you to Paystack to pay…"
         : "Opening your order…",
-      <Link
-        href={`/order/${order.data.number}`}
+      <a
+        href={order.data.paymentUrl ?? `/order/${order.data.number}`}
         className="btn bg-cocoa text-white"
       >
-        See your order
-      </Link>,
+        {order.data.paymentUrl ? "Go to payment" : "See your order"}
+      </a>,
     );
   if (!ready || config.isPending)
     return (

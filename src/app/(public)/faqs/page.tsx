@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { RuleText } from "@/components/RuleText";
 import { PageHead } from "@/components/ui";
 import { API_URL } from "@/lib/api";
-import { areaList, orderBefore } from "@/lib/delivery-areas";
 import { getCheckoutConfig } from "@/lib/orders";
 import { naira } from "@/lib/pricing";
 
@@ -37,7 +37,8 @@ export default async function Page() {
         [
           "Can I order a custom cake?",
           <>
-            Yes. Custom cakes need 48 hours’ notice. Send us a{" "}
+            Yes. Custom cakes need <RuleText show="cakeHours" /> of notice. Send
+            us a{" "}
             {to("/bespoke", "bespoke request")} and we will reply with a quote
             within 24 hours.
           </>,
@@ -54,7 +55,10 @@ export default async function Page() {
         ["How much is delivery?", fees],
         [
           "Can I get it today?",
-          `Yes, if you order before ${orderBefore} in ${areaList}.`,
+          <>
+            Yes, if you order before <RuleText show="orderBefore" /> in{" "}
+            <RuleText show="areas" />.
+          </>,
         ],
         ["Can I collect my order?", "Yes. Choose store pickup at checkout."],
         [

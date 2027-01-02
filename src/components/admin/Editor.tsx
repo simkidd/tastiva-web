@@ -13,15 +13,16 @@ import { FilterTabs } from "./FilterTabs";
 import { EditorPanel, roleName } from "./EditorPanel";
 import { Pill } from "./Pill";
 
-const nameOf = (kind: Kind, r: Row) =>
+/** Delivery has its own page, with the shop's hours and areas. */
+type ListKind = Exclude<Kind, "delivery">;
+
+const nameOf = (kind: ListKind, r: Row) =>
   String(
     kind === "categories"
       ? r.name
-      : kind === "delivery"
-        ? r.label
-        : kind === "discounts"
-          ? r.code
-          : r.name || r.email,
+      : kind === "discounts"
+        ? r.code
+        : r.name || r.email,
   );
 
 const date = (v: Row[string]) =>
@@ -30,9 +31,6 @@ const date = (v: Row[string]) =>
     : "–";
 const minimum = (r: Row) =>
   Number(r.minimum) ? naira(Number(r.minimum)) : "None";
-const fee = (r: Row) => (Number(r.fee) ? naira(Number(r.fee)) : "Free");
-const freeFrom = (r: Row) =>
-  Number(r.fee) && r.freeFrom ? naira(Number(r.freeFrom)) : null;
 
 function CodeStatus({ row: r }: { row: Row }) {
   const text = !r.active
@@ -47,7 +45,7 @@ function CodeStatus({ row: r }: { row: Row }) {
 
 const nums = "whitespace-nowrap tabular-nums";
 const config: Record<
-  Kind,
+  ListKind,
   {
     title: string;
     note: string;
@@ -76,45 +74,6 @@ const config: Record<
       <div className="flex items-center justify-between gap-3">
         <span className="text-cocoa/70">Order {String(r.position)}</span>
         <Pill on={!!r.visible}>{r.visible ? "Visible" : "Hidden"}</Pill>
-      </div>
-    ),
-  },
-  delivery: {
-    title: "Delivery",
-    note: "New fees apply to new orders only.",
-    header: "Method",
-    empty: "No delivery methods yet.",
-    columns: [
-      { key: "eta", header: "Time estimate", cell: (r) => String(r.eta) },
-      {
-        key: "active",
-        header: "Status",
-        cell: (r) => (
-          <Pill on={!!r.active}>{r.active ? "Offered" : "Not offered"}</Pill>
-        ),
-      },
-      {
-        key: "freeFrom",
-        header: "Free from",
-        align: "right",
-        cell: (r) => freeFrom(r) ?? <span className="text-cocoa/60">–</span>,
-        className: nums,
-      },
-      {
-        key: "fee",
-        header: "Fee",
-        align: "right",
-        cell: fee,
-        className: nums,
-      },
-    ],
-    mobile: (r) => (
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-cocoa/70">
-          {fee(r)}
-          {freeFrom(r) && `, free from ${freeFrom(r)}`} · {String(r.eta)}
-        </span>
-        <Pill on={!!r.active}>{r.active ? "Offered" : "Not offered"}</Pill>
       </div>
     ),
   },
@@ -203,7 +162,7 @@ const config: Record<
   },
 };
 
-export function Editor({ kind }: { kind: Kind }) {
+export function Editor({ kind }: { kind: ListKind }) {
   const c = config[kind];
   const { me } = useAdminAccess();
   const [q, setQ] = useState("");

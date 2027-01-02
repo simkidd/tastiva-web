@@ -9,6 +9,7 @@ import {
   type AdminOrder,
 } from "@/lib/admin";
 import { naira } from "@/lib/pricing";
+import { shortDate } from "@/lib/shop-rules";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SidePanel } from "@/components/admin/SidePanel";
 import { OrderStatus, RefundDue, stateLabel } from "./OrderStatus";
@@ -193,6 +194,7 @@ export function OrderPanel({
               {pickup
                 ? "Store pickup"
                 : `${stateLabel(o.customer.delivery)} delivery`}
+              {o.day && <b> for {shortDate(o.day)}</b>}
               {!pickup && address && (
                 <span className="block text-cocoa/70">{address}</span>
               )}

@@ -1,6 +1,7 @@
 // Mock order adapter. Replace with API calls; the server must recalculate every amount.
 import { totals, type Delivery, type Discount, type Line } from "./pricing";
 import type { CheckoutForm } from "./schema";
+import { listRows } from "./admin-settings";
 import { api, API_URL } from "./api";
 export type Order = {
   number: string;
@@ -10,6 +11,8 @@ export type Order = {
   total: number;
   status: number;
   paymentUrl?: string;
+  /** The date it is for. The API doesn't keep this yet. */
+  day?: string;
 };
 export const statuses = [
   "Order received",
@@ -20,25 +23,9 @@ export const statuses = [
 export async function getCheckoutConfig(): Promise<{ delivery: Delivery[] }> {
   if (API_URL)
     return (await api<{ delivery: Delivery[] }>("/checkout/config")).data;
-  return {
-    delivery: [
-      // SAMPLE fees and times
-      {
-        id: "standard",
-        label: "Standard delivery",
-        fee: 1500,
-        freeFrom: 15000,
-        eta: "Same day",
-      },
-      {
-        id: "express",
-        label: "Express delivery",
-        fee: 3000,
-        eta: "Fastest option",
-      },
-      { id: "pickup", label: "Store pickup", fee: 0, eta: "Collect in store" },
-    ],
-  };
+  // SAMPLE fees and times, as the admin Delivery page keeps them in this browser.
+  const rows = (await listRows("delivery")).data.filter((r) => r.active);
+  return { delivery: rows as unknown as Delivery[] };
 }
 export async function checkDiscount(code: string): Promise<Discount> {
   if (API_URL)
@@ -59,6 +46,7 @@ export async function placeOrder(
   customer: CheckoutForm,
   lines: Line[],
   discount?: Discount,
+  day?: string,
 ): Promise<Order> {
   if (!lines.length) throw new Error("Your bag is empty");
   if (API_URL)
@@ -79,6 +67,7 @@ export async function placeOrder(
     lines,
     total: totals(lines, delivery, discount).total,
     status: 0,
+    day,
   };
   localStorage.setItem(KEY, JSON.stringify([order, ...read()].slice(0, 10)));
   return order;

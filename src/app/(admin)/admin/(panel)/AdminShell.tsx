@@ -221,7 +221,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {!API_URL && (
           <span
             className="shrink-0 rounded-full bg-mango px-3 py-1 text-xs font-bold"
-            title="Changes are saved in this browser only. The shop doesn’t see them."
+            title="Changes are saved in this browser only. Customers don’t see them."
           >
             Sample data
           </span>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import type { Category } from "@/lib/catalog";
 import { pageArt, type PageArt } from "./page-art";
 
@@ -19,7 +20,7 @@ export function PageHead({
   ...picture
 }: {
   title: string;
-  sub?: string;
+  sub?: ReactNode;
   /** Shorter, for pages people come to with a job to do. */
   slim?: boolean;
 } & ({ art: PageArt } | { foods: readonly Category[]; bg: string })) {

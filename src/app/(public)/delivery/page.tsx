@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { AreaChips, RuleText } from "@/components/RuleText";
 import { PageHead } from "@/components/ui";
 import { API_URL } from "@/lib/api";
-import { areas, orderBefore, pickupHours } from "@/lib/delivery-areas";
 import { getCheckoutConfig } from "@/lib/orders";
 import { naira } from "@/lib/pricing";
 import { getStorefront } from "@/lib/storefront";
@@ -23,7 +23,12 @@ export default async function Page() {
     <>
       <PageHead
         title="Order early, get it today"
-        sub={`Same-day delivery across ${areas.length} Lagos areas when you order before ${orderBefore}.`}
+        sub={
+          <>
+            Same-day delivery across <RuleText show="areaCount" /> when you
+            order before <RuleText show="orderBefore" />.
+          </>
+        }
         art="scooter"
       />
       <div className="mx-auto max-w-6xl px-4 pt-9 pb-16 md:px-6">
@@ -39,9 +44,13 @@ export default async function Page() {
                 {d.fee ? naira(d.fee) : "Free"}
               </p>
               <p className="mt-2 wrap-anywhere">
-                {d.id === "pickup"
-                  ? `${pickupHours}, at ${settings.address}.`
-                  : `${d.eta}.`}
+                {d.id === "pickup" ? (
+                  <>
+                    <RuleText show="pickup" />, at {settings.address}.
+                  </>
+                ) : (
+                  `${d.eta}.`
+                )}
                 {d.fee > 0 &&
                   d.freeFrom &&
                   ` Free from ${naira(d.freeFrom)}.`}
@@ -62,16 +71,7 @@ export default async function Page() {
             </Link>{" "}
             before you order.
           </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {areas.map((area) => (
-              <li
-                key={area}
-                className="rounded-full border border-cocoa/12 bg-white px-4 py-2.5 text-sm font-bold"
-              >
-                {area}
-              </li>
-            ))}
-          </ul>
+          <AreaChips />
           <Link href="/shop" className="btn mt-9 bg-berry text-white">
             Start an order
           </Link>

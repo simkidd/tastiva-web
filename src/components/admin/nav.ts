@@ -50,7 +50,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
     label: "Settings",
     items: [
       { label: "Storefront", section: "storefront", icon: Store },
-      { label: "Delivery", section: "delivery", icon: Truck },
+      { label: "Delivery and hours", section: "delivery", icon: Truck },
       { label: "Staff", section: "staff", icon: UserCog },
     ],
   },

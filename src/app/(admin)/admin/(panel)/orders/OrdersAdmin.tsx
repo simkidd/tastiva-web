@@ -17,14 +17,12 @@ import { FilterTabs } from "@/components/admin/FilterTabs";
 import { input } from "@/components/ui";
 import { OrderPanel } from "./OrderPanel";
 import { OrderStatus, RefundDue } from "./OrderStatus";
-import { countIn, orderTabs, placed } from "./order-list";
+import { countIn, method, orderTabs, placed } from "./order-list";
 
 const items = (o: AdminOrder) => {
   const n = o.lines.reduce((sum, l) => sum + l.qty, 0);
   return `${n} ${n === 1 ? "item" : "items"}`;
 };
-const method = (o: AdminOrder) =>
-  o.customer.delivery === "pickup" ? "Pickup" : "Delivery";
 const payment = (o: AdminOrder) =>
   o.refundedAt
     ? "Refunded"
@@ -58,7 +56,7 @@ const columns: Column<AdminOrder>[] = [
     key: "method",
     header: "Method",
     cell: method,
-    className: "max-xl:hidden",
+    className: "max-lg:hidden",
   },
   {
     key: "payment",

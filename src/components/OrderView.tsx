@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { API_URL, ApiError } from "@/lib/api";
 import { findOrder } from "@/lib/orders";
 import { naira } from "@/lib/pricing";
+import { shortDate } from "@/lib/shop-rules";
 import { finishPaying, progress, type TrackedOrder } from "@/lib/tracking";
 import { useCart } from "@/stores/cart.store";
 import { card } from "./ui";
@@ -158,6 +159,11 @@ export function OrderSummary({
         className={`${card} receipt-edge shadow-none`}
       >
         <h2 className="text-[28px]">Your order</h2>
+        {o.day && (
+          <p className="mt-1.5 font-bold">
+            {pickup ? "Pickup" : "Delivery"} on {shortDate(o.day)}
+          </p>
+        )}
         <div className="mt-3.5 tabular-nums *:flex *:justify-between *:gap-4 *:py-1.5">
           {o.lines.map((l) => (
             <p key={l.key}>

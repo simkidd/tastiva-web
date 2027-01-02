@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,14 +8,31 @@ import { useForm, useWatch } from "react-hook-form";
 import { Field, field } from "@/components/Field";
 import { useCheckoutConfig } from "@/components/FreeDelivery";
 import { card, PageHead } from "@/components/ui";
+import {
+  getRules,
+  rulesKey,
+  useLagosNow,
+  useShopRules,
+} from "@/hooks/useShopRules";
 import { API_URL } from "@/lib/api";
 import { useSession, type Address } from "@/lib/auth";
 import { checkDiscount, placeOrder } from "@/lib/orders";
 import { naira, totals } from "@/lib/pricing";
 import { checkoutSchema, type CheckoutForm } from "@/lib/schema";
+import {
+  choice,
+  closedText,
+  hasArea,
+  inArea,
+  lagosNow,
+  orderDay,
+} from "@/lib/shop-rules";
 import { getStorefront } from "@/lib/storefront";
 import { startPaying } from "@/lib/tracking";
 import { useCart, useCartReady } from "@/stores/cart.store";
+
+const methodOf = (id: CheckoutForm["delivery"]) =>
+  id === "pickup" ? "pickup" : "delivery";
 
 const head = <PageHead title="Checkout" art="card" slim />;
 
@@ -24,6 +41,9 @@ export function CheckoutView() {
   const lines = useCart((s) => s.lines);
   const clear = useCart((s) => s.clear);
   const router = useRouter();
+  const client = useQueryClient();
+  const { rules, ready: rulesReady } = useShopRules();
+  const now = useLagosNow();
   const [code, setCode] = useState("");
   const {
     register,
@@ -52,23 +72,39 @@ export function CheckoutView() {
 
   // Fill in what we know about someone signed in, never over what they have typed.
   useEffect(() => {
-    void Promise.resolve(useSession.persist.rehydrate()).then(() => {
+    void Promise.all([
+      useSession.persist.rehydrate(),
+      client.fetchQuery({ queryKey: rulesKey, queryFn: getRules }),
+    ]).then(([, { areas }]) => {
       const { user, addresses } = useSession.getState();
       if (!user) return;
       if (!getValues("name")) setValue("name", user.name);
       if (!getValues("email")) setValue("email", user.email);
       const first = addresses[0];
       if (first && !getValues("address") && !getValues("city")) {
-        setValue("address", first.street);
-        setValue("city", first.city);
+        const { street, area } = inArea(first, areas);
+        setValue("address", street);
+        setValue("city", area);
       }
     });
-  }, [getValues, setValue]);
+  }, [client, getValues, setValue]);
   const sendTo = (a: Address) => {
-    setValue("address", a.street, { shouldValidate: true });
-    setValue("city", a.city, { shouldValidate: true });
+    const { street, area } = inArea(a, rules.areas);
+    setValue("address", street, { shouldValidate: true });
+    setValue("city", area, { shouldValidate: true });
   };
   const config = useCheckoutConfig();
+  const offered = config.data?.delivery;
+  const day = now && orderDay(rules, now, methodOf(method));
+
+  // Delivery can close while pickup is still open. Move to something that can be ordered.
+  useEffect(() => {
+    if (!now || !rulesReady || !offered) return;
+    const open = offered.filter((d) => orderDay(rules, now, methodOf(d.id)));
+    if (open.length && !open.some((d) => d.id === method))
+      setValue("delivery", open[0].id);
+  }, [now, rules, rulesReady, offered, method, setValue]);
+
   const storefront = useQuery({
     queryKey: ["storefront"],
     queryFn: getStorefront,
@@ -76,7 +112,21 @@ export function CheckoutView() {
   });
   const discount = useMutation({ mutationFn: checkDiscount });
   const order = useMutation({
-    mutationFn: (form: CheckoutForm) => placeOrder(form, lines, discount.data),
+    mutationFn: async (form: CheckoutForm) => {
+      // The page can have been open for hours, so look at the rules again.
+      const latest = await getRules();
+      client.setQueryData(rulesKey, latest);
+      const method = methodOf(form.delivery);
+      if (!day || orderDay(latest, lagosNow(), method) !== day)
+        throw new Error(
+          "The day for this order has just changed. Check it, then place your order again.",
+        );
+      if (method === "delivery" && !hasArea(latest.areas, form.city))
+        throw new Error(
+          `We don’t deliver to ${form.city} now. Choose another area.`,
+        );
+      return placeOrder(form, lines, discount.data, day);
+    },
     onSuccess: (o) => {
       if (o.paymentUrl) {
         // The bag is emptied once the payment goes through, so a failed one can be retried.
@@ -115,7 +165,7 @@ export function CheckoutView() {
         {order.data.paymentUrl ? "Go to payment" : "See your order"}
       </a>,
     );
-  if (!ready || config.isPending)
+  if (!ready || !now || !rulesReady || config.isPending)
     return (
       <>
         {head}
@@ -191,23 +241,28 @@ export function CheckoutView() {
             <div className="mt-4 grid gap-2">
               {config.data.delivery.map((d) => {
                 const fee = totals(lines, d, discount.data).fee;
+                const { day, text } = choice(rules, now, methodOf(d.id));
                 return (
                   <label
                     key={d.id}
-                    className="flex min-h-15.5 cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-cocoa/12 px-4 py-2.5 has-checked:border-cocoa has-checked:bg-[#FFF3CD]"
+                    className="flex min-h-15.5 cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-cocoa/12 px-4 py-2.5 has-checked:border-cocoa has-checked:bg-[#FFF3CD] has-disabled:cursor-default has-disabled:border-cocoa/12 has-disabled:bg-stone has-disabled:text-cocoa/70"
                   >
                     <input
                       type="radio"
                       value={d.id}
                       {...register("delivery")}
+                      disabled={!day}
                       className="size-5 shrink-0 accent-cocoa"
                     />
                     <span className="min-w-0 flex-1">
                       <b className="block">{d.label}</b>
                       <small className="block text-sm wrap-anywhere">
-                        {d.id === "pickup" && storefront.data
-                          ? storefront.data.settings.address
-                          : d.eta}
+                        {d.id !== "pickup" && day === now.date ? d.eta : text}
+                        {d.id === "pickup" && storefront.data && (
+                          <span className="block">
+                            {storefront.data.settings.address}
+                          </span>
+                        )}
                       </small>
                     </span>
                     <b className="tabular-nums">{fee ? naira(fee) : "Free"}</b>
@@ -230,7 +285,10 @@ export function CheckoutView() {
                     <button
                       key={a.id}
                       type="button"
-                      aria-pressed={a.street === street && a.city === city}
+                      aria-pressed={
+                        inArea(a, rules.areas).street === street &&
+                        inArea(a, rules.areas).area === city
+                      }
                       onClick={() => sendTo(a)}
                       className="min-h-11 max-w-full cursor-pointer truncate rounded-full border border-cocoa/12 px-4 font-bold hover:bg-stone aria-pressed:border-cocoa aria-pressed:bg-cocoa aria-pressed:text-white"
                     >
@@ -245,11 +303,20 @@ export function CheckoutView() {
                   placeholder: "14 Admiralty Way",
                   maxLength: 200,
                 })}
-                {text("city", "Area", {
-                  autoComplete: "address-level2",
-                  placeholder: "Lekki Phase 1",
-                  maxLength: 80,
-                })}
+                <Field
+                  label="Area"
+                  error={errors.city?.message}
+                  note="Not on the list? Contact us before you order."
+                >
+                  {(a11y) => (
+                    <select {...register("city")} {...a11y} className={field}>
+                      <option value="">Choose your area</option>
+                      {rules.areas.map((a) => (
+                        <option key={a}>{a}</option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
               </div>
             </section>
           )}
@@ -349,7 +416,14 @@ export function CheckoutView() {
                 </p>
               )}
               <p>
-                <span>{method === "pickup" ? "Pickup" : "Delivery"}</span>
+                <span>
+                  {method === "pickup" ? "Pickup" : "Delivery"}
+                  {day && (
+                    <small className="block text-sm">
+                      {choice(rules, now, methodOf(method)).text}
+                    </small>
+                  )}
+                </span>
                 <span>{t.fee ? naira(t.fee) : "Free"}</span>
               </p>
               <p className="mt-2.5 border-t-2 border-cocoa pt-3.5! text-[22px] font-extrabold">
@@ -358,6 +432,15 @@ export function CheckoutView() {
               </p>
             </div>
 
+            {!day && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl bg-[#FFF3CD] px-3.5 py-2.5"
+              >
+                <b className="block">We are closed right now</b>
+                {closedText(rules, now)}
+              </p>
+            )}
             {order.isError && (
               <p
                 role="alert"
@@ -367,7 +450,7 @@ export function CheckoutView() {
               </p>
             )}
             <button
-              disabled={order.isPending}
+              disabled={order.isPending || !day}
               className="btn mt-4 min-h-13 w-full bg-berry text-base text-white tabular-nums"
             >
               {order.isPending

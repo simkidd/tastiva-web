@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { RuleText } from "@/components/RuleText";
 import { card, PageHead } from "@/components/ui";
 import { API_URL } from "@/lib/api";
-import { pickupHours } from "@/lib/delivery-areas";
 import { getStorefront, whatsappLink } from "@/lib/storefront";
 import { ContactForm } from "./ContactForm";
 
@@ -28,12 +28,17 @@ export default async function ContactPage() {
       </a>,
     ],
     ["Kitchen", address],
-    ["Pickup", pickupHours],
+    ["Pickup", <RuleText key="p" show="pickup" />],
   ] as const;
 
   return (
     <>
-      <PageHead title="Talk to us" sub={hours} art="chat" />
+      <PageHead
+        title="Talk to us"
+        // With an API, staff still write the hours on the Storefront page.
+        sub={API_URL ? hours : <RuleText show="hours" />}
+        art="chat"
+      />
       <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 pt-8 pb-16 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="grid min-w-0 gap-3.5">
           <section className="rounded-3xl bg-[#DDF0C8] p-5 md:p-6">

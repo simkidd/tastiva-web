@@ -10,7 +10,9 @@ import {
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Field, field } from "@/components/Field";
+import { useShopRules } from "@/hooks/useShopRules";
 import { sendEnquiry } from "@/lib/enquiries";
+import { hoursOn } from "@/lib/shop-rules";
 import css from "./bespoke.module.css";
 import { PhotoBox } from "./PhotoBox";
 
@@ -76,7 +78,6 @@ const steps: (keyof Values)[][] = [
   ["name", "phone", "email"],
 ];
 const LAST = steps.length - 1;
-const CAKE_DAYS = 2;
 
 /** A date in this time zone, such as "2027-01-31". */
 const dayFromNow = (days: number) => {
@@ -165,6 +166,9 @@ function Ticket({
 
 /** Bespoke request, one question at a time, with a ticket that fills in beside it. */
 export function BespokeForm() {
+  const { rules } = useShopRules();
+  const cakeDays = Math.ceil(rules.cakeHours / 24);
+  const cakeNote = `Custom cakes need ${rules.cakeHours} ${rules.cakeHours === 1 ? "hour" : "hours"}.`;
   const [step, setStep] = useState(0);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState("");
@@ -408,7 +412,7 @@ export function BespokeForm() {
                   <Field
                     label="Date needed"
                     error={errors.eventDate?.message}
-                    note={isCake ? "Custom cakes need 48 hours." : undefined}
+                    note={isCake ? cakeNote : undefined}
                   >
                     {(a11y) => (
                       <input
@@ -417,18 +421,20 @@ export function BespokeForm() {
                             if (!date) return "Pick the date you need it.";
                             if (
                               kind === "Custom cake" &&
-                              date < dayFromNow(CAKE_DAYS)
+                              date < dayFromNow(cakeDays)
                             )
-                              return "Custom cakes need 48 hours. Pick a later date.";
+                              return `${cakeNote} Pick a later date.`;
+                            if (date < dayFromNow(0))
+                              return "Pick today or a later date.";
                             return (
-                              date >= dayFromNow(0) ||
-                              "Pick today or a later date."
+                              !!hoursOn(rules, date) ||
+                              "We are closed that day. Pick another date."
                             );
                           },
                         })}
                         {...a11y}
                         type="date"
-                        min={dayFromNow(isCake ? CAKE_DAYS : 0)}
+                        min={dayFromNow(isCake ? cakeDays : 0)}
                         className={field}
                       />
                     )}

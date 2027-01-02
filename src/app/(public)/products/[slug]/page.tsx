@@ -6,6 +6,7 @@ import { getCheckoutConfig } from "@/lib/orders";
 import { naira } from "@/lib/pricing";
 import { goesWith } from "@/lib/shelves";
 import { ProductGallery } from "@/components/ProductGallery";
+import { RuleText } from "@/components/RuleText";
 import { ProductTile } from "@/components/ProductTile";
 import { Buy } from "./Buy";
 
@@ -72,7 +73,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-6 divide-y divide-cocoa/12 border-y border-cocoa/12 text-[15px] *:py-3.5">
             <p>
               <b className="block">Same-day delivery in Lagos</b>
-              Order before 7:00 PM.
+              Order before <RuleText show="orderBefore" />.
               {standard &&
                 ` ${standard.fee ? naira(standard.fee) : "Free"}${standard.fee && standard.freeFrom ? `, or free from ${naira(standard.freeFrom)}` : ""}.`}
             </p>

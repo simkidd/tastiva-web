@@ -9,6 +9,6 @@ export const checkoutSchema = z.object({
 }).superRefine((v, ctx) => {
   if (v.delivery === "pickup") return;
   if (v.address.length < 5) ctx.addIssue({ code: "custom", path: ["address"], message: "Enter your street address" });
-  if (v.city.length < 2) ctx.addIssue({ code: "custom", path: ["city"], message: "Enter your area or city" });
+  if (v.city.length < 2) ctx.addIssue({ code: "custom", path: ["city"], message: "Choose your area" });
 });
 export type CheckoutForm = z.infer<typeof checkoutSchema>;

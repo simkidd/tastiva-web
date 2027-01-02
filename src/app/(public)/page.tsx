@@ -9,6 +9,7 @@ import { getCheckoutConfig } from "@/lib/orders";
 import { getStorefront } from "@/lib/storefront";
 import { AddButton } from "@/components/AddButton";
 import { Marquee } from "@/components/Marquee";
+import { AreaLine, OrderLine } from "@/components/RuleText";
 import { Shot } from "@/components/Shot";
 import { FoodWheel } from "@/components/home/FoodWheel";
 import { ProductTile } from "@/components/ProductTile";
@@ -105,10 +106,7 @@ export default async function Home() {
 
       <div className={wrap}>
         <div className="grid gap-x-8 gap-y-2.5 border-b border-cocoa/12 pt-11 pb-5 text-sm md:grid-cols-3 md:pt-13">
-          <p>
-            <b className="block text-base">Order before 7:00 PM</b>
-            for same-day delivery
-          </p>
+          <OrderLine />
           {standard && (
             <p>
               <b className="block text-base">
@@ -121,10 +119,7 @@ export default async function Home() {
                 : standard.eta}
             </p>
           )}
-          <p>
-            <b className="block text-base">Six areas in Lagos</b>
-            Lekki, VI, Ikoyi, Surulere, Yaba and Ikeja
-          </p>
+          <AreaLine />
         </div>
 
         {banners.length > 0 && (

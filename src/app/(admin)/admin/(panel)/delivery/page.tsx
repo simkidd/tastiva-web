@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Editor } from "@/components/admin/Editor";
+import { DeliveryAdmin } from "./DeliveryAdmin";
 
-export const metadata: Metadata = { title: "Delivery" };
+export const metadata: Metadata = { title: "Delivery and hours" };
 
 export default function Page() {
-  return <Editor kind="delivery" />;
+  return <DeliveryAdmin />;
 }

@@ -1,4 +1,5 @@
 import type { AdminOrder, OrderCounts, OrderFilter } from "@/lib/admin";
+import { shortDate } from "@/lib/shop-rules";
 
 /** The tabs on the Orders page. The dashboard links to them by `id`. */
 export const orderTabs: ({ id: string; label: string } & Pick<
@@ -24,6 +25,10 @@ export const countIn = (
     : states
       ? states.reduce((n, s) => n + (counts.statuses[s] ?? 0), 0)
       : counts.total;
+
+/** "Delivery", with the date it is for when we know it. */
+export const method = (o: AdminOrder) =>
+  `${o.customer.delivery === "pickup" ? "Pickup" : "Delivery"}${o.day ? ` ${shortDate(o.day)}` : ""}`;
 
 export const placed = (o: AdminOrder) =>
   new Date(o.createdAt).toLocaleString("en-NG", {
